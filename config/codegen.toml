@@ -1,0 +1,10 @@
+# Keep the PowerPC calling convention intact while reducing scratch-register traffic.
+ctr_as_local = true
+xer_as_local = true
+cr_as_local = true
+non_argument_as_local = false
+non_volatile_as_local = false
+reserved_as_local = false
+
+[functions]
+0x8250F280 = { name = "sub_8250F280" }

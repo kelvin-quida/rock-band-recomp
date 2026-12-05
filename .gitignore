@@ -1,0 +1,39 @@
+# Local game paths, extracted disc files, and generated C++ output
+generated/
+game/
+*.xex
+*.ark
+*.hdr
+*.zbm
+*.iso
+*.xiso
+*.bin
+
+# External dependencies, native builds, and downloaded tools
+external/
+out/
+build/
+build-*/
+tools/bin/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+*.exe
+*.dll
+*.obj
+*.lib
+*.pdb
+*.ilk
+*.zip
+
+# Player data, shader caches, and local diagnostics
+userdata/
+cache/
+logs/
+*.log
+*.dmp
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+.idea/

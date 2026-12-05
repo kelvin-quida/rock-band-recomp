@@ -1,0 +1,43 @@
+# Indirect call targets and pointer hints for Rock Band 1 (USA)
+[functions]
+0x82525AE8 = { name = "sub_82525AE8" }
+0x827FF648 = { name = "sub_827FF648" }
+0x82790528 = { name = "sub_82790528" }
+
+# Filtered candidates from find_code_pointers.py (not covered by .pdata)
+0x82377C78 = { name = "sub_82377C78" }
+0x824B0F20 = { name = "sub_824B0F20" }
+0x8250D280 = { name = "sub_8250D280" }
+0x8250D290 = { name = "sub_8250D290" }
+0x8250D2A0 = { name = "sub_8250D2A0" }
+0x8250D2E0 = { name = "sub_8250D2E0" }
+0x8250E320 = { name = "sub_8250E320" }
+0x8250F640 = { name = "sub_8250F640" }
+0x8250F648 = { name = "sub_8250F648" }
+0x8250F660 = { name = "sub_8250F660" }
+0x8250F690 = { name = "sub_8250F690" }
+0x82525B30 = { name = "sub_82525B30" }
+0x82582FA0 = { name = "sub_82582FA0" }
+0x825833A8 = { name = "sub_825833A8" }
+0x825833D0 = { name = "sub_825833D0" }
+0x825833F8 = { name = "sub_825833F8" }
+0x82583420 = { name = "sub_82583420" }
+0x82583848 = { name = "sub_82583848" }
+0x82583868 = { name = "sub_82583868" }
+0x82583878 = { name = "sub_82583878" }
+0x82583888 = { name = "sub_82583888" }
+0x82583898 = { name = "sub_82583898" }
+0x825838A8 = { name = "sub_825838A8" }
+0x825838B8 = { name = "sub_825838B8" }
+0x825838C8 = { name = "sub_825838C8" }
+0x825838D8 = { name = "sub_825838D8" }
+0x825838E8 = { name = "sub_825838E8" }
+0x825838F8 = { name = "sub_825838F8" }
+0x825F8330 = { name = "sub_825F8330" }
+0x825F8340 = { name = "sub_825F8340" }
+0x826CB770 = { name = "sub_826CB770" }
+0x8275B0F0 = { name = "sub_8275B0F0" }
+0x82790510 = { name = "sub_82790510" }
+0x827BE6A8 = { name = "sub_827BE6A8" }
+0x827C0D18 = { name = "sub_827C0D18" }
+0x827C0D40 = { name = "sub_827C0D40" }
