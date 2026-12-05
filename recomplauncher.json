@@ -1,0 +1,222 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Rock Band Recomp",
+  "repo": "kelvin-quida/rock-band-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your extracted Rock Band (USA) Xbox 360 folder (containing default.xex).",
+      "help": "Title ID 45410829. Extract your own Xbox 360 disc dump to a folder.",
+      "formats": [
+        { "type": "folder" }
+      ],
+      "check": {
+        "ids": ["45410829"]
+      }
+    }
+  ],
+  "start": {
+    "program": ["rockband1.exe"],
+    "args": ["--game_data_root={input:game}"]
+  },
+  "saves": [
+    "{data}/userdata"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": "{install}/rockband1.toml",
+      "game_path": "game_data_root",
+      "always": {
+        "user_data_root": "\"{data}/userdata\"",
+        "cache_root": "\"{data}/cache\"",
+        "log_file": "\"{data}/rockband1.log\"",
+        "gpu_plugin": "\"xenos\""
+      },
+      "new": {
+        "log_level": "\"info\"",
+        "log_flush_interval": "1",
+        "window_width": "1280",
+        "window_height": "720",
+        "fullscreen": "false",
+        "mnk_mode": "true",
+        "async_shader_compilation": "true",
+        "d3d12_pipeline_creation_threads": "4",
+        "d3d12_present_waitable": "true",
+        "gpu_precise_timing": "true",
+        "clear_msaa_redirect": "true",
+        "readback_resolve": "\"full\"",
+        "d3d12_nonblocking_pipeline_creation": "true",
+        "host_present_from_non_ui_thread": "false",
+        "achievement_popups": "false",
+        "trace_gpu_timing": "false",
+        "audio_maxqframes": "16",
+        "gpu_wait_yield": "true",
+        "keyboard_guitar": "true",
+        "input_instrument": "\"guitar\"",
+        "mnk_mouse": "false",
+        "keybind_a": "\"1,Space\"",
+        "keybind_b": "\"2,Backspace\"",
+        "keybind_y": "\"3\"",
+        "keybind_x": "\"4\"",
+        "keybind_left_shoulder": "\"5\"",
+        "keybind_right_shoulder": "\"S\"",
+        "keybind_dpad_up": "\"Up\"",
+        "keybind_dpad_down": "\"Down\"",
+        "keybind_dpad_left": "\"Left\"",
+        "keybind_dpad_right": "\"Right\"",
+        "keybind_start": "\"Return\"",
+        "keybind_back": "\"Tab\"",
+        "keybind_rstick_right": "\"W\""
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "Advanced",
+      "advanced": true
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Display Mode",
+      "group": "Video",
+      "help": "Run in a window or fullscreen.",
+      "choices": [
+        { "label": "Windowed", "set": { "fullscreen": "false" } },
+        { "label": "Fullscreen", "set": { "fullscreen": "true" } }
+      ],
+      "defaults": { "fullscreen": "false" }
+    },
+    {
+      "id": "resolution",
+      "label": "Window Size",
+      "group": "Video",
+      "help": "Window resolution when running in Windowed mode.",
+      "when": { "fullscreen": "false" },
+      "choices": [
+        { "label": "1280x720 (720p)", "set": { "window_width": "1280", "window_height": "720" } },
+        { "label": "1920x1080 (1080p)", "set": { "window_width": "1920", "window_height": "1080" } },
+        { "label": "2560x1440 (1440p)", "set": { "window_width": "2560", "window_height": "1440" } },
+        { "label": "3840x2160 (4K)", "set": { "window_width": "3840", "window_height": "2160" } }
+      ],
+      "defaults": { "window_width": "1280", "window_height": "720" }
+    },
+    {
+      "id": "async_shader_compilation",
+      "label": "Async Shader Compilation",
+      "group": "Video",
+      "help": "Compile D3D12 shaders asynchronously to reduce stutter.",
+      "choices": [
+        { "label": "On", "set": { "async_shader_compilation": "true" } },
+        { "label": "Off", "set": { "async_shader_compilation": "false" } }
+      ],
+      "defaults": { "async_shader_compilation": "true" }
+    },
+    {
+      "id": "input_instrument",
+      "label": "Instrument Type",
+      "group": "Controls",
+      "help": "Controller subtype emulated for Player 1.",
+      "choices": [
+        { "label": "Guitar", "set": { "input_instrument": "\"guitar\"" } },
+        { "label": "Drums", "set": { "input_instrument": "\"drums\"" } }
+      ],
+      "defaults": { "input_instrument": "\"guitar\"" }
+    },
+    {
+      "id": "keyboard_guitar",
+      "label": "Keyboard Guitar Mode",
+      "group": "Controls",
+      "help": "Map keyboard keys to Rock Band guitar frets and strum.",
+      "choices": [
+        { "label": "On", "set": { "keyboard_guitar": "true" } },
+        { "label": "Off", "set": { "keyboard_guitar": "false" } }
+      ],
+      "defaults": { "keyboard_guitar": "true" }
+    },
+    {
+      "id": "mnk_mode",
+      "label": "Keyboard & Mouse Input",
+      "group": "Controls",
+      "help": "Enable keyboard and mouse input bindings.",
+      "choices": [
+        { "label": "On", "set": { "mnk_mode": "true" } },
+        { "label": "Off", "set": { "mnk_mode": "false" } }
+      ],
+      "defaults": { "mnk_mode": "true" }
+    },
+    {
+      "id": "d3d12_present_waitable",
+      "label": "D3D12 Present Waitable",
+      "group": "Advanced",
+      "help": "Use waitable swapchain for frame pacing.",
+      "choices": [
+        { "label": "On", "set": { "d3d12_present_waitable": "true" } },
+        { "label": "Off", "set": { "d3d12_present_waitable": "false" } }
+      ],
+      "defaults": { "d3d12_present_waitable": "true" }
+    },
+    {
+      "id": "gpu_precise_timing",
+      "label": "GPU Precise Timing",
+      "group": "Advanced",
+      "help": "Use high-precision GPU timing for A/V sync.",
+      "choices": [
+        { "label": "On", "set": { "gpu_precise_timing": "true" } },
+        { "label": "Off", "set": { "gpu_precise_timing": "false" } }
+      ],
+      "defaults": { "gpu_precise_timing": "true" }
+    },
+    {
+      "id": "gpu_wait_yield",
+      "label": "GPU Wait Yield",
+      "group": "Advanced",
+      "help": "Yield CPU thread while waiting on GPU fences.",
+      "choices": [
+        { "label": "On", "set": { "gpu_wait_yield": "true" } },
+        { "label": "Off", "set": { "gpu_wait_yield": "false" } }
+      ],
+      "defaults": { "gpu_wait_yield": "true" }
+    },
+    {
+      "id": "readback_resolve",
+      "label": "Readback Resolve",
+      "group": "Advanced",
+      "help": "GPU memory readback mode.",
+      "choices": [
+        { "label": "Full", "set": { "readback_resolve": "\"full\"" } },
+        { "label": "None", "set": { "readback_resolve": "\"none\"" } }
+      ],
+      "defaults": { "readback_resolve": "\"full\"" }
+    },
+    {
+      "id": "audio_maxqframes",
+      "label": "Audio Max Queued Frames",
+      "group": "Advanced",
+      "help": "Maximum queued audio frames (lower reduces latency, higher prevents crackling).",
+      "slider": {
+        "key": "audio_maxqframes",
+        "min": 4,
+        "max": 32,
+        "step": 2,
+        "format": "%d"
+      },
+      "defaults": { "audio_maxqframes": "16" }
+    },
+    {
+      "id": "achievement_popups",
+      "label": "Achievement Popups",
+      "group": "Advanced",
+      "help": "Show built-in overlay achievement popups.",
+      "choices": [
+        { "label": "Off", "set": { "achievement_popups": "false" } },
+        { "label": "On", "set": { "achievement_popups": "true" } }
+      ],
+      "defaults": { "achievement_popups": "false" }
+    }
+  ]
+}

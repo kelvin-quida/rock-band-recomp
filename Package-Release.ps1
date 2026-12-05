@@ -1,0 +1,46 @@
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$Version,
+    [string]$BuildDir = "build",
+    [string]$OutDir = "dist"
+)
+
+$ErrorActionPreference = "Stop"
+
+if (-not (Test-Path "$BuildDir\rockband1.exe")) {
+    throw "rockband1.exe not found in '$BuildDir'. Build the project in Release mode first."
+}
+if (-not (Test-Path "recomplauncher.json")) {
+    throw "recomplauncher.json not found in repository root."
+}
+
+$staging = Join-Path $OutDir "RockBandRecomp-$Version-Windows-x64"
+$zipPath = Join-Path $OutDir "RockBandRecomp-$Version-Windows-x64.zip"
+
+if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+New-Item -ItemType Directory -Path $staging -Force | Out-Null
+
+# Portable runtime files only (never ship rockband1.toml or recompdata so updates preserve user settings)
+$runtimeFiles = @(
+    "$BuildDir\rockband1.exe",
+    "$BuildDir\rb1-input.dll",
+    "$BuildDir\rexgpu-xenos.dll",
+    "$BuildDir\rexruntime.dll",
+    "recomplauncher.json",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+)
+
+foreach ($file in $runtimeFiles) {
+    if (Test-Path $file) {
+        Copy-Item $file -Destination $staging -Force
+    } else {
+        Write-Warning "Optional/missing file skipped: $file"
+    }
+}
+
+Compress-Archive -Path "$staging\*" -DestinationPath $zipPath -Force
+Remove-Item $staging -Recurse -Force
+
+Write-Host "Created portable release archive: $zipPath" -ForegroundColor Green
