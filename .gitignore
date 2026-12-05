@@ -14,6 +14,8 @@ external/
 out/
 build/
 build-*/
+launcher-src/bin/
+launcher-src/obj/
 tools/bin/
 CMakeUserPresets.json
 CMakeCache.txt

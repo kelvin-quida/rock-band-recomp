@@ -3,6 +3,7 @@
 #include <rex/input/input.h>
 REXCVAR_DECLARE(std::string, input_instrument);
 inline bool DrumsSelected() { return REXCVAR_GET(input_instrument) == "drums"; }
+inline bool ControllerSelected() { return REXCVAR_GET(input_instrument) == "controller"; }
 inline void ConfigureInstrumentCaps(rex::input::X_INPUT_CAPABILITIES& caps) {
   caps = {};
   caps.type = rex::input::XINPUT_DEVTYPE_GAMEPAD;

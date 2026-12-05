@@ -11,7 +11,7 @@
 #include "input_instrument.h"
 
 REXCVAR_DEFINE_BOOL(keyboard_guitar, true, "Input", "Present player-one keyboard as a guitar");
-REXCVAR_DEFINE_STRING(input_instrument, "guitar", "Input", "Player-one instrument: guitar or drums");
+REXCVAR_DEFINE_STRING(input_instrument, "guitar", "Input", "Player-one instrument: guitar, drums, or controller");
 
 namespace {
 PPCFunc* OriginalCapabilities() {
@@ -37,7 +37,8 @@ REX_HOOK_RAW(__imp__XamInputGetCapabilities) {
   ConfigureInstrumentCaps(*caps);
   static std::atomic<bool> reported{false};
   if (!reported.exchange(true)) {
-    REXLOG_INFO("Keyboard instrument enabled: instrument={}, subtype={}, configurable pads/frets and menu", DrumsSelected()?"drums":"guitar", DrumsSelected()?8:6);
+    const char* mode = DrumsSelected() ? "drums" : (ControllerSelected() ? "controller" : "guitar");
+    REXLOG_INFO("Player-one instrument enabled: instrument={}, subtype={}, configurable pads/frets and menu", mode, DrumsSelected()?8:6);
   }
 }
 
