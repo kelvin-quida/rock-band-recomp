@@ -1,4 +1,4 @@
-﻿param([ValidateRange(1,128)][int]$Jobs=3,[string]$SdkSourceDirectory,[string]$SdkInstallDirectory,[string]$VsInstallDirectory,[switch]$VerifyOnly)
+param([ValidateRange(1,128)][int]$Jobs=3,[string]$SdkSourceDirectory,[string]$SdkInstallDirectory,[string]$VsInstallDirectory,[switch]$VerifyOnly)
 $ErrorActionPreference='Stop'
 $sdk=if($SdkSourceDirectory){[IO.Path]::GetFullPath($SdkSourceDirectory)}else{Join-Path $PSScriptRoot 'external/rexglue-sdk'}
 if(-not $SdkInstallDirectory){$SdkInstallDirectory=Join-Path $sdk 'out/install/tbrb'}

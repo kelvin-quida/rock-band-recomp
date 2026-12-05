@@ -11,6 +11,9 @@ add_executable(rockband1 WIN32
     src/guitar_input.cpp
     src/input_lock.cpp
     src/physical_input.cpp
+    src/network_compat.cpp
+    src/precise_sleep.cpp
+    src/gpu_wait.cpp
 )
 rexglue_setup_target(rockband1 GPU_PLUGINS xenos)
 
