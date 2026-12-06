@@ -11,6 +11,9 @@
 #include <rex/ui/overlay/achievement_notification.h>
 #include <rex/ui/window.h>
 
+#include <native_x_renderer/native_x_renderer.h>
+#include "native_x_renderer_rb1.h"
+
 REXCVAR_DEFINE_STRING(dump_image, "", "Diagnostics", "Dump decrypted guest PE image to path and exit")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
@@ -66,5 +69,10 @@ public:
   void OnPostSetup() override {
     if (window())
       window()->SetTitle("Rock Band");
+    native_x_renderer::Initialize(
+        rb1::NativeXRendererProfile(),
+        runtime() ? runtime()->graphics_system() : nullptr,
+        window(),
+        runtime() ? runtime()->cache_root() : std::filesystem::path());
   }
 };

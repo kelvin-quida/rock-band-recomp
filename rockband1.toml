@@ -1,8 +1,9 @@
 # Rock Band 1 (USA) local runtime configuration
-game_data_root = "C:/Games/RockBand1"
+game_data_root = ""
 user_data_root = "userdata"
 cache_root = "cache"
 gpu_plugin = "xenos"
+native_x_renderer = true
 log_file = "rockband1.log"
 log_level = "info"
 log_flush_interval = 1
@@ -16,6 +17,9 @@ d3d12_present_waitable = true
 gpu_precise_timing = true
 clear_msaa_redirect = true
 readback_resolve = "full"
+d3d12_lazy_resolve = true
+render_target_skip_transfers_on_overwrite = true
+render_target_draw_clears = true
 d3d12_nonblocking_pipeline_creation = true
 host_present_from_non_ui_thread = false
 achievement_popups = false

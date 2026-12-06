@@ -18,6 +18,16 @@ The SDK default is false. The launcher defaults Performance mode to true and exp
 
 UI-thread presentation and disabled achievement popups are application settings, not part of patch 0002. Achievement tracking and F7 remain available.
 
+## 0004–0010: runtime and D3D12 optimizations (from ElGuslml/rexglue-sdk `recomp`)
+
+- `0004-idle-cpu-wait-reduction.patch`: avoids busy waiting in the timer queue and presenter repaints when idle.
+- `0005-lazy-register-debug-lookup.patch`: skips register info lookup on writes unless debug logging is enabled.
+- `0006-d3d12-float-constant-memcpy.patch`: copies runs of used float shader constants with a single `memcpy` each.
+- `0007-type0-register-and-constant-writes.patch`: stores side-effect-free type-0 register writes directly and writes type-0 shader constant ranges in bulk.
+- `0008-render-target-overwrite-and-clears.patch`: (`render_target_skip_transfers_on_overwrite`, `render_target_draw_clears`) skips EDRAM ownership transfers into render targets fully overwritten by a single draw and executes constant full-coverage draws as direct render target clears.
+- `0009-d3d12-lazy-resolve.patch`: (`d3d12_lazy_resolve`) keeps color resolves as host render target copies and writes shared memory only on demand.
+- `0010-occlusion-query-pairing.patch`: pairs occlusion query ends with their active begin across EDRAM tiles.
+
 ## Checks and references
 
 `tests/Test-SceneSubmission.ps1` tests the actual submission/join bodies with event/worker doubles. It covers async operation, persistence, legacy/synchronous waits, no-worker handling and shutdown joins. To reproduce the old blocking path, use `-Original -SdkSourceDirectory <clean-base-checkout>`.

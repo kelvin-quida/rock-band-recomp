@@ -1,5 +1,5 @@
 param(
-    [string]$OutputDir = "$PSScriptRoot\build"
+    [string]$OutputDir = "$PSScriptRoot\build-nxr"
 )
 
 $ErrorActionPreference = "Stop"

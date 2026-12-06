@@ -4,7 +4,18 @@ $sdk=if($SdkSourceDirectory){[IO.Path]::GetFullPath($SdkSourceDirectory)}else{Jo
 if(-not $SdkInstallDirectory){$SdkInstallDirectory=Join-Path $sdk 'out/install/tbrb'}
 $install=[IO.Path]::GetFullPath($SdkInstallDirectory)
 $commit='bd833a2ab69d305f99ddf57418fc38ffec8af93d'
-$patches=@('0001-tbrb-graphics-pacing.patch','0002-nonblocking-pipeline-submission.patch','0003-readback-resolve-optimization.patch') | ForEach-Object {Join-Path $PSScriptRoot ('sdk-patches/'+$_)}
+$patches=@(
+ '0001-tbrb-graphics-pacing.patch',
+ '0002-nonblocking-pipeline-submission.patch',
+ '0003-readback-resolve-optimization.patch',
+ '0004-idle-cpu-wait-reduction.patch',
+ '0005-lazy-register-debug-lookup.patch',
+ '0006-d3d12-float-constant-memcpy.patch',
+ '0007-type0-register-and-constant-writes.patch',
+ '0008-render-target-overwrite-and-clears.patch',
+ '0009-d3d12-lazy-resolve.patch',
+ '0010-occlusion-query-pairing.patch'
+) | ForEach-Object {Join-Path $PSScriptRoot ('sdk-patches/'+$_)}
 $git=(Get-Command git -ErrorAction Stop).Source
 if(-not (Test-Path -LiteralPath (Join-Path $sdk '.git'))){
  if($VerifyOnly){throw 'The SDK checkout is missing.'}

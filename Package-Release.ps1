@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$Version,
-    [string]$BuildDir = "build",
+    [string]$BuildDir = "build-nxr",
     [string]$OutDir = "dist"
 )
 
@@ -27,6 +27,8 @@ $runtimeFiles = @(
     "$BuildDir\rb1-input.dll",
     "$BuildDir\rexgpu-xenos.dll",
     "$BuildDir\rexruntime.dll",
+    "$BuildDir\amd_fidelityfx_vk.dll",
+    "$BuildDir\nvngx_dlss.dll",
     "recomplauncher.json",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"

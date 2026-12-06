@@ -1,9 +1,9 @@
 [project]
 name = "rockband1"
 sdk_version = "0.10.0"
-game_root = "C:/Games/RockBand1"
+game_root = "C:/path/to/Rock Band (USA)/extracted"
 
 [entrypoint]
-file_path = "C:/Games/RockBand1/default.xex"
+file_path = "C:/path/to/Rock Band (USA)/extracted/default.xex"
 out_directory_path = "generated/default"
 includes = ["config/codegen.toml", "config/pointers.toml"]

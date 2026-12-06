@@ -36,6 +36,7 @@
         "gpu_plugin": "\"xenos\""
       },
       "new": {
+        "native_x_renderer": "true",
         "log_level": "\"info\"",
         "log_flush_interval": "1",
         "window_width": "1280",
@@ -80,6 +81,17 @@
     }
   ],
   "settings": [
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Video",
+      "help": "Graphics backend. Vulkan (NativeXRenderer) is recommended for best performance.",
+      "choices": [
+        { "label": "Vulkan - NativeXRenderer (Recommended)", "set": { "native_x_renderer": "true" } },
+        { "label": "Direct3D 12 - Xenos", "set": { "native_x_renderer": "false" } }
+      ],
+      "defaults": { "native_x_renderer": "true" }
+    },
     {
       "id": "fullscreen",
       "label": "Display Mode",

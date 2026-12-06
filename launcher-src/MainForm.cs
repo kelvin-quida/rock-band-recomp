@@ -18,6 +18,7 @@ internal sealed class MainForm : Form
     private TomlConfig _config;
 
     private TextBox _txtGameRoot = null!;
+    private ComboBox _cmbRenderer = null!;
     private ComboBox _cmbInstrument = null!;
     private Label _lblInstrumentHint = null!;
     private ComboBox _cmbResolution = null!;
@@ -25,7 +26,6 @@ internal sealed class MainForm : Form
     private CheckBox _chkAchievements = null!;
     private Label _lblStatus = null!;
     private Button _btnPlay = null!;
-    private Button _btnOpenToml = null!;
 
     public MainForm()
     {
@@ -45,6 +45,10 @@ internal sealed class MainForm : Form
         if (File.Exists(Path.Combine(baseDir, "rockband1.exe")))
             return baseDir;
 
+        var nxrDir = Path.Combine(baseDir, "build-nxr");
+        if (File.Exists(Path.Combine(nxrDir, "rockband1.exe")))
+            return nxrDir;
+
         var buildDir = Path.Combine(baseDir, "build");
         if (File.Exists(Path.Combine(buildDir, "rockband1.exe")))
             return buildDir;
@@ -52,6 +56,10 @@ internal sealed class MainForm : Form
         var cwd = Directory.GetCurrentDirectory();
         if (File.Exists(Path.Combine(cwd, "rockband1.exe")))
             return cwd;
+
+        var cwdNxr = Path.Combine(cwd, "build-nxr");
+        if (File.Exists(Path.Combine(cwdNxr, "rockband1.exe")))
+            return cwdNxr;
 
         var cwdBuild = Path.Combine(cwd, "build");
         if (File.Exists(Path.Combine(cwdBuild, "rockband1.exe")))
@@ -66,7 +74,7 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
-        ClientSize = new Size(560, 445);
+        ClientSize = new Size(560, 480);
         BackColor = Color.FromArgb(22, 24, 29);
         ForeColor = Color.FromArgb(240, 242, 246);
         Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -157,13 +165,26 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
-            RowCount = 5,
+            RowCount = 6,
             AutoSize = true,
         };
         settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
         settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        settingsLayout.Controls.Add(CreateFieldLabel("Instrument"), 0, 0);
+        settingsLayout.Controls.Add(CreateFieldLabel("Renderer"), 0, 0);
+        _cmbRenderer = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Dock = DockStyle.Fill,
+            BackColor = Color.FromArgb(15, 17, 21),
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Margin = new Padding(0, 3, 0, 6),
+        };
+        _cmbRenderer.Items.AddRange(["Vulkan - NativeXRenderer (Recommended)", "Direct3D 12 - Xenos"]);
+        settingsLayout.Controls.Add(_cmbRenderer, 1, 0);
+
+        settingsLayout.Controls.Add(CreateFieldLabel("Instrument"), 0, 1);
         _cmbInstrument = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
@@ -175,7 +196,7 @@ internal sealed class MainForm : Form
         };
         _cmbInstrument.Items.AddRange(["Guitar", "Drums", "Controller (Guitar Hero)"]);
         _cmbInstrument.SelectedIndexChanged += (_, _) => UpdateInstrumentHint();
-        settingsLayout.Controls.Add(_cmbInstrument, 1, 0);
+        settingsLayout.Controls.Add(_cmbInstrument, 1, 1);
 
         _lblInstrumentHint = new Label
         {
@@ -184,9 +205,9 @@ internal sealed class MainForm : Form
             Font = new Font("Segoe UI", 8.25f, FontStyle.Regular),
             Margin = new Padding(0, 0, 0, 6),
         };
-        settingsLayout.Controls.Add(_lblInstrumentHint, 1, 1);
+        settingsLayout.Controls.Add(_lblInstrumentHint, 1, 2);
 
-        settingsLayout.Controls.Add(CreateFieldLabel("Resolution"), 0, 2);
+        settingsLayout.Controls.Add(CreateFieldLabel("Resolution"), 0, 3);
         _cmbResolution = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
@@ -198,7 +219,7 @@ internal sealed class MainForm : Form
         };
         foreach (var preset in ResolutionPresets)
             _cmbResolution.Items.Add(preset.Label);
-        settingsLayout.Controls.Add(_cmbResolution, 1, 2);
+        settingsLayout.Controls.Add(_cmbResolution, 1, 3);
 
         _chkFullscreen = new CheckBox
         {
@@ -208,7 +229,7 @@ internal sealed class MainForm : Form
             Margin = new Padding(0, 4, 0, 4),
         };
         settingsLayout.SetColumnSpan(_chkFullscreen, 2);
-        settingsLayout.Controls.Add(_chkFullscreen, 0, 3);
+        settingsLayout.Controls.Add(_chkFullscreen, 0, 4);
 
         _chkAchievements = new CheckBox
         {
@@ -218,7 +239,7 @@ internal sealed class MainForm : Form
             Margin = new Padding(0, 2, 0, 2),
         };
         settingsLayout.SetColumnSpan(_chkAchievements, 2);
-        settingsLayout.Controls.Add(_chkAchievements, 0, 4);
+        settingsLayout.Controls.Add(_chkAchievements, 0, 5);
 
         settingsGroup.Controls.Add(settingsLayout);
         root.Controls.Add(settingsGroup, 0, 2);
@@ -227,20 +248,12 @@ internal sealed class MainForm : Form
         root.Controls.Add(new Panel { Dock = DockStyle.Fill }, 0, 3);
 
         // Footer Buttons
-        var footer = new TableLayoutPanel
+        var footer = new Panel
         {
             Dock = DockStyle.Bottom,
-            ColumnCount = 2,
-            RowCount = 1,
-            AutoSize = true,
+            Height = 42,
             Margin = new Padding(0, 10, 0, 0),
         };
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-        _btnOpenToml = CreateSecondaryButton("Edit rockband1.toml");
-        _btnOpenToml.Height = 42;
-        _btnOpenToml.Click += (_, _) => OpenTomlFile();
 
         _btnPlay = new Button
         {
@@ -252,13 +265,11 @@ internal sealed class MainForm : Form
             FlatStyle = FlatStyle.Flat,
             Font = new Font("Segoe UI", 11f, FontStyle.Bold),
             Cursor = Cursors.Hand,
-            Margin = new Padding(12, 0, 0, 0),
         };
         _btnPlay.FlatAppearance.BorderSize = 0;
         _btnPlay.Click += (_, _) => LaunchGame();
 
-        footer.Controls.Add(_btnOpenToml, 0, 0);
-        footer.Controls.Add(_btnPlay, 1, 0);
+        footer.Controls.Add(_btnPlay);
         root.Controls.Add(footer, 0, 4);
 
         Controls.Add(root);
@@ -312,6 +323,8 @@ internal sealed class MainForm : Form
     {
         _txtGameRoot.Text = _config.GetString("game_data_root", "");
 
+        _cmbRenderer.SelectedIndex = _config.GetBool("native_x_renderer", true) ? 0 : 1;
+
         var instrument = _config.GetString("input_instrument", "guitar").Trim().ToLowerInvariant();
         _cmbInstrument.SelectedIndex = instrument switch
         {
@@ -353,6 +366,8 @@ internal sealed class MainForm : Form
         var gameRoot = _txtGameRoot.Text.Trim();
         if (!string.IsNullOrEmpty(gameRoot))
             _config.SetString("game_data_root", gameRoot);
+
+        _config.SetBool("native_x_renderer", _cmbRenderer.SelectedIndex == 0);
 
         var instrument = _cmbInstrument.SelectedIndex switch
         {
@@ -440,26 +455,6 @@ internal sealed class MainForm : Form
         _lblStatus.Text = "Ready to play — default.xex and gen/ verified.";
         _lblStatus.ForeColor = Color.FromArgb(74, 222, 128);
         _btnPlay.Enabled = true;
-    }
-
-    private void OpenTomlFile()
-    {
-        try
-        {
-            if (!File.Exists(_tomlPath))
-                SaveUiToConfig();
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = _tomlPath,
-                UseShellExecute = true,
-            });
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, $"Could not open rockband1.toml:\n{ex.Message}", "Error",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
     }
 
     private async void LaunchGame()
