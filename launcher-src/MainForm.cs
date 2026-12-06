@@ -367,6 +367,8 @@ internal sealed class MainForm : Form
         if (!string.IsNullOrEmpty(gameRoot))
             _config.SetString("game_data_root", gameRoot);
 
+        _config.SetString("gpu_plugin", "xenos");
+
         _config.SetBool("native_x_renderer", _cmbRenderer.SelectedIndex == 0);
 
         var instrument = _cmbInstrument.SelectedIndex switch
