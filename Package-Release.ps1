@@ -29,6 +29,10 @@ $runtimeFiles = @(
     "$BuildDir\rexruntime.dll",
     "$BuildDir\amd_fidelityfx_vk.dll",
     "$BuildDir\nvngx_dlss.dll",
+    "$BuildDir\RockBandLauncher.exe",
+    "$BuildDir\RockBandLauncher.dll",
+    "$BuildDir\RockBandLauncher.deps.json",
+    "$BuildDir\RockBandLauncher.runtimeconfig.json",
     "recomplauncher.json",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"

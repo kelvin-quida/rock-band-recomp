@@ -17,8 +17,7 @@
     }
   ],
   "start": {
-    "program": ["rockband1.exe"],
-    "args": ["--game_data_root={input:game}"]
+    "program": ["RockBandLauncher.exe"]
   },
   "saves": [
     "{data}/userdata"
