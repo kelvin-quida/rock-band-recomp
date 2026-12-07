@@ -8,7 +8,11 @@
     <AssemblyName>RockBandLauncher</AssemblyName>
     <RootNamespace>RockBandLauncher</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\hero-bg.jpg" />
+  </ItemGroup>
 </Project>

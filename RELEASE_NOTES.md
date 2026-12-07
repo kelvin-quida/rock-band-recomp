@@ -1,3 +1,25 @@
+# Rock Band Recomp v0.4.0
+
+## Changes
+- **Redesigned Rock Band 1 Launcher** (`RockBandLauncher.exe`):
+  - New 3-tab layout (**Play**, **Controls**, **Settings**) with custom dark theme (`rgb(34, 46, 132)` accent) and embedded Rock Band hero background on the **Play** tab.
+  - **TBRBRecomp-inspired Controls tab**: live device sidebar (`Devices detected`) via `rb1-input.dll`, mutually exclusive **Active** toggle (only one device active at a time), colored fret/pad indicators, 2 binding slots per keyboard action, complete **Menu & Navigation** bindings, and **Reset** button.
+  - **Auto-strum for both Keyboard and Physical Controllers**: unified **Auto-strum** switch above **Instrument**; physical controllers now use `rex::input::TapStrum` (`controller_auto_strum`) matching keyboard chord/hold timing.
+  - **Real Controller Button & Trigger Labels**: `rb1-input.dll` now exports `BR_Label` using SDL3 gamepad mappings (e.g. `A`, `B`, `X`, `Y`, `LB`, `RB`, `LT`, `RT`, `Cross`, `Circle`, `L1`, `R1`, `L2`, `R2`) and supports binding triggers/axes (`LT`/`RT`) and bidirectional analog stick whammy (`L-Stick (Up/Down)`).
+
+## Included files
+- `rockband1.exe`
+- `rb1-input.dll`, `rexgpu-xenos.dll`, `rexruntime.dll`
+- `amd_fidelityfx_vk.dll`, `nvngx_dlss.dll`
+- `RockBandLauncher.exe` + runtime files
+- `recomplauncher.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+
+## Notes
+- Requires .NET 10 runtime installed (launcher is framework-dependent).
+- Internal resolution scaling (`native_x_renderer_resolution_scale`) applies to the **Vulkan - NativeXRenderer (Recommended)** backend.
+
+---
+
 # Rock Band Recomp v0.3.0
 
 ## Changes

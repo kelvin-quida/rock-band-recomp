@@ -4,11 +4,13 @@
 #include <string>
 #include <rex/cvar.h>
 #include <rex/input/input.h>
+#include <rex/input/tap_strum.h>
 #include "physical_input.h"
 #include "controller_bridge.h"
 #include "input_instrument.h"
 REXCVAR_DEFINE_STRING(controller_device,"keyboard","Input","Physical controller identity selected in the launcher; keyboard selects keyboard input");
 REXCVAR_DEFINE_STRING(controller_bindings,"","Input","Physical guitar action bindings supplied by the launcher");
+REXCVAR_DEFINE_BOOL(controller_auto_strum,false,"Input","Automatically strum when pressing a fret on a physical controller");
 namespace {
 const std::array<const char*,15> actions={"green","red","yellow","blue","orange","strum_up","strum_down","whammy","star_power","solo","start","menu_left","menu_right","accept","cancel"};
 constexpr std::array<std::uint16_t,15> buttons={0x1000,0x2000,0x8000,0x4000,0x100,1,2,0,0x20,0x200,0x10,4,8,0x1000,0x2000};
@@ -32,7 +34,13 @@ bool PhysicalInputState(PPCContext&ctx,std::uint8_t*base){
  static std::uint32_t packet=0;out.packet_number=++packet;out.gamepad.thumb_rx=DrumsSelected()?0:INT16_MIN;
  DWORD foreground=0;GetWindowThreadProcessId(GetForegroundWindow(),&foreground);
  if(foreground==GetCurrentProcessId()){
-  std::uint16_t mask=0;for(unsigned i=0;i<actions.size();i++){if(DrumsSelected()&&(i==7||i==9))continue;float value=BR_Value(&raw,bindings[i].c_str());if(i==7)out.gamepad.thumb_rx=static_cast<std::int16_t>(-32768+value*65535);else if(value>.5f)mask|=buttons[i];}out.gamepad.buttons=mask;
+  std::uint16_t mask=0;for(unsigned i=0;i<actions.size();i++){if(DrumsSelected()&&(i==7||i==9))continue;float value=BR_Value(&raw,bindings[i].c_str());if(i==7)out.gamepad.thumb_rx=static_cast<std::int16_t>(-32768+value*65535);else if(value>.5f)mask|=buttons[i];}
+  if(REXCVAR_GET(controller_auto_strum)&&!DrumsSelected()){
+   static rex::input::TapStrum tap_strum;
+   constexpr std::uint16_t kFretMask=0x1000|0x2000|0x8000|0x4000|0x100;
+   mask=tap_strum.Apply(mask,rex::input::X_INPUT_GAMEPAD_DPAD_DOWN,kFretMask,20,30);
+  }
+  out.gamepad.buttons=mask;
  }
  ctx.r3.u64=0;return true;
 }

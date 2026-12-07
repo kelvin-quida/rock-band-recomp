@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Reflection;
 
 namespace RockBandLauncher;
 
@@ -12,20 +15,41 @@ internal sealed class MainForm : Form
         ("3840 x 2160 (4K)", 3840, 2160, 3.0),
     ];
 
+    private enum NavPage
+    {
+        Home,
+        Controls,
+        Settings,
+    }
+
     private readonly string _gameDir;
     private readonly string _exePath;
     private readonly string _tomlPath;
-    private TomlConfig _config;
+    private readonly TomlConfig _config;
+    private readonly ControllerBridge _bridge;
+    private readonly Image? _heroBg;
 
+    private NavPage _activePage = NavPage.Home;
+    private readonly Dictionary<NavPage, Button> _navButtons = [];
+
+    private Panel _contentHost = null!;
+    private Panel _homePage = null!;
+    private ControlsPage _controlsPage = null!;
+    private Panel _settingsPage = null!;
+
+    // Home / Game files controls
     private TextBox _txtGameRoot = null!;
-    private ComboBox _cmbRenderer = null!;
-    private ComboBox _cmbInstrument = null!;
-    private Label _lblInstrumentHint = null!;
-    private ComboBox _cmbResolution = null!;
-    private CheckBox _chkFullscreen = null!;
-    private CheckBox _chkAchievements = null!;
     private Label _lblStatus = null!;
-    private Button _btnPlay = null!;
+    private Label _lblSummary = null!;
+    private RoundedButton _btnPlay = null!;
+    private RoundedButton _btnHeaderPlay = null!;
+
+    // Settings controls
+    private DarkComboBox _cmbRenderer = null!;
+    private DarkComboBox _cmbResolution = null!;
+    private ToggleSwitch _tglFullscreen = null!;
+    private ToggleSwitch _tglAchievements = null!;
+    private ToggleSwitch _tglDebugHotkeys = null!;
 
     public MainForm()
     {
@@ -33,306 +57,593 @@ internal sealed class MainForm : Form
         _exePath = Path.Combine(_gameDir, "rockband1.exe");
         _tomlPath = Path.Combine(_gameDir, "rockband1.toml");
         _config = TomlConfig.Load(_tomlPath);
+        _bridge = new ControllerBridge(_gameDir);
+        _heroBg = LoadEmbeddedHeroImage();
 
-        InitializeUi();
+        InitializeWindow();
+        BuildShell();
         LoadSettingsIntoUi();
         UpdateStatus();
+        UpdateSummary();
+        SwitchPage(NavPage.Home);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Theme.EnableDarkTitleBar(Handle);
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (_activePage == NavPage.Controls && _controlsPage.IsCapturing)
+        {
+            if (_controlsPage.HandleCapturedKey(keyData))
+                return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        SaveUiToConfig();
+        _bridge.Dispose();
+        _heroBg?.Dispose();
+        base.OnFormClosing(e);
+    }
+
+    private static Image? LoadEmbeddedHeroImage()
+    {
+        try
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            using var stream = asm.GetManifestResourceStream("RockBandLauncher.Assets.hero-bg.jpg");
+            return stream is null ? null : Image.FromStream(stream);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static string ResolveGameDirectory()
     {
         var baseDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (File.Exists(Path.Combine(baseDir, "rockband1.exe")))
-            return baseDir;
+        if (File.Exists(Path.Combine(baseDir, "rockband1.exe"))) return baseDir;
 
         var nxrDir = Path.Combine(baseDir, "build-nxr");
-        if (File.Exists(Path.Combine(nxrDir, "rockband1.exe")))
-            return nxrDir;
+        if (File.Exists(Path.Combine(nxrDir, "rockband1.exe"))) return nxrDir;
 
         var buildDir = Path.Combine(baseDir, "build");
-        if (File.Exists(Path.Combine(buildDir, "rockband1.exe")))
-            return buildDir;
+        if (File.Exists(Path.Combine(buildDir, "rockband1.exe"))) return buildDir;
 
         var cwd = Directory.GetCurrentDirectory();
-        if (File.Exists(Path.Combine(cwd, "rockband1.exe")))
-            return cwd;
+        if (File.Exists(Path.Combine(cwd, "rockband1.exe"))) return cwd;
 
         var cwdNxr = Path.Combine(cwd, "build-nxr");
-        if (File.Exists(Path.Combine(cwdNxr, "rockband1.exe")))
-            return cwdNxr;
+        if (File.Exists(Path.Combine(cwdNxr, "rockband1.exe"))) return cwdNxr;
 
         var cwdBuild = Path.Combine(cwd, "build");
-        if (File.Exists(Path.Combine(cwdBuild, "rockband1.exe")))
-            return cwdBuild;
+        if (File.Exists(Path.Combine(cwdBuild, "rockband1.exe"))) return cwdBuild;
 
         return baseDir;
     }
 
-    private void InitializeUi()
+    private void InitializeWindow()
     {
-        Text = "Rock Band Recomp Launcher";
+        Text = "Rock Band Recomp";
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
-        ClientSize = new Size(560, 480);
-        BackColor = Color.FromArgb(22, 24, 29);
-        ForeColor = Color.FromArgb(240, 242, 246);
-        Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        MinimumSize = new Size(920, 590);
+        ClientSize = new Size(1040, 660);
+        BackColor = Theme.BgWindow;
+        ForeColor = Theme.TextPrimary;
+        Font = Theme.FontBody;
+        DoubleBuffered = true;
+    }
 
-        var root = new TableLayoutPanel
+    private void BuildShell()
+    {
+        // Top navigation bar
+        var topBar = new Panel
         {
-            Dock = DockStyle.Fill,
-            Padding = new Padding(20),
-            ColumnCount = 1,
-            RowCount = 5,
+            Dock = DockStyle.Top,
+            Height = 56,
+            BackColor = Theme.BgSidebar,
+            Padding = new Padding(20, 0, 20, 0),
         };
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-        // Header
-        var headerPanel = new Panel { Height = 58, Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 12) };
-        var lblTitle = new Label
+        topBar.Paint += (_, e) =>
         {
-            Text = "ROCK BAND",
-            Font = new Font("Segoe UI", 20f, FontStyle.Bold),
-            ForeColor = Color.White,
-            AutoSize = true,
-            Location = new Point(0, 0),
-        };
-        var lblSubtitle = new Label
-        {
-            Text = "Windows x64 Static Recompilation",
-            Font = new Font("Segoe UI", 9.5f, FontStyle.Regular),
-            ForeColor = Color.FromArgb(156, 163, 175),
-            AutoSize = true,
-            Location = new Point(2, 36),
-        };
-        headerPanel.Controls.Add(lblTitle);
-        headerPanel.Controls.Add(lblSubtitle);
-        root.Controls.Add(headerPanel, 0, 0);
-
-        // Game Files Card
-        var filesGroup = CreateCard("Game Files (Extracted Xbox 360 Copy)");
-        var filesLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 2,
-            AutoSize = true,
-        };
-        filesLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        filesLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        filesLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-        _txtGameRoot = new TextBox
-        {
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 17, 21),
-            ForeColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle,
-            Margin = new Padding(0, 4, 8, 4),
-        };
-        _txtGameRoot.TextChanged += (_, _) => UpdateStatus();
-
-        var btnBrowseFolder = CreateSecondaryButton("Browse Folder...");
-        btnBrowseFolder.Click += (_, _) => BrowseGameFolder();
-
-        var btnBrowseXex = CreateSecondaryButton("Choose XEX...");
-        btnBrowseXex.Click += (_, _) => BrowseXexFile();
-
-        filesLayout.Controls.Add(_txtGameRoot, 0, 0);
-        filesLayout.Controls.Add(btnBrowseFolder, 1, 0);
-        filesLayout.Controls.Add(btnBrowseXex, 2, 0);
-
-        _lblStatus = new Label
-        {
-            AutoSize = true,
-            ForeColor = Color.FromArgb(156, 163, 175),
-            Margin = new Padding(0, 6, 0, 0),
-        };
-        filesLayout.SetColumnSpan(_lblStatus, 3);
-        filesLayout.Controls.Add(_lblStatus, 0, 1);
-
-        filesGroup.Controls.Add(filesLayout);
-        root.Controls.Add(filesGroup, 0, 1);
-
-        // Settings Card
-        var settingsGroup = CreateCard("Quick Settings");
-        var settingsLayout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 6,
-            AutoSize = true,
-        };
-        settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
-        settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-        settingsLayout.Controls.Add(CreateFieldLabel("Renderer"), 0, 0);
-        _cmbRenderer = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 17, 21),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(0, 3, 0, 6),
-        };
-        _cmbRenderer.Items.AddRange(["Vulkan - NativeXRenderer (Recommended)", "Direct3D 12 - Xenos"]);
-        settingsLayout.Controls.Add(_cmbRenderer, 1, 0);
-
-        settingsLayout.Controls.Add(CreateFieldLabel("Instrument"), 0, 1);
-        _cmbInstrument = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 17, 21),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(0, 3, 0, 2),
-        };
-        _cmbInstrument.Items.AddRange(["Guitar", "Drums", "Controller (Guitar Hero)"]);
-        _cmbInstrument.SelectedIndexChanged += (_, _) => UpdateInstrumentHint();
-        settingsLayout.Controls.Add(_cmbInstrument, 1, 1);
-
-        _lblInstrumentHint = new Label
-        {
-            AutoSize = true,
-            ForeColor = Color.FromArgb(156, 163, 175),
-            Font = new Font("Segoe UI", 8.25f, FontStyle.Regular),
-            Margin = new Padding(0, 0, 0, 6),
-        };
-        settingsLayout.Controls.Add(_lblInstrumentHint, 1, 2);
-
-        settingsLayout.Controls.Add(CreateFieldLabel("Resolution"), 0, 3);
-        _cmbResolution = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(15, 17, 21),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(0, 3, 0, 6),
-        };
-        foreach (var preset in ResolutionPresets)
-            _cmbResolution.Items.Add(preset.Label);
-        settingsLayout.Controls.Add(_cmbResolution, 1, 3);
-
-        _chkFullscreen = new CheckBox
-        {
-            Text = "Fullscreen",
-            AutoSize = true,
-            ForeColor = Color.FromArgb(229, 231, 235),
-            Margin = new Padding(0, 4, 0, 4),
-        };
-        settingsLayout.SetColumnSpan(_chkFullscreen, 2);
-        settingsLayout.Controls.Add(_chkFullscreen, 0, 4);
-
-        _chkAchievements = new CheckBox
-        {
-            Text = "Enable achievement popups",
-            AutoSize = true,
-            ForeColor = Color.FromArgb(229, 231, 235),
-            Margin = new Padding(0, 2, 0, 2),
-        };
-        settingsLayout.SetColumnSpan(_chkAchievements, 2);
-        settingsLayout.Controls.Add(_chkAchievements, 0, 5);
-
-        settingsGroup.Controls.Add(settingsLayout);
-        root.Controls.Add(settingsGroup, 0, 2);
-
-        // Spacer
-        root.Controls.Add(new Panel { Dock = DockStyle.Fill }, 0, 3);
-
-        // Footer Buttons
-        var footer = new Panel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 42,
-            Margin = new Padding(0, 10, 0, 0),
+            using var pen = new Pen(Theme.BorderSubtle, 1);
+            e.Graphics.DrawLine(pen, 0, topBar.Height - 1, topBar.Width, topBar.Height - 1);
         };
 
-        _btnPlay = new Button
+        var brandPanel = new Panel
+        {
+            Dock = DockStyle.Left,
+            Width = 196,
+            BackColor = Theme.BgSidebar,
+        };
+        brandPanel.Paint += (_, e) => DrawBrandLogo(e.Graphics, brandPanel.ClientRectangle);
+
+        var navPanel = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            Width = 360,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Theme.BgSidebar,
+            Padding = new Padding(12, 0, 0, 0),
+        };
+
+        navPanel.Controls.Add(CreateNavTab("Play", NavPage.Home));
+        navPanel.Controls.Add(CreateNavTab("Controls", NavPage.Controls));
+        navPanel.Controls.Add(CreateNavTab("Settings", NavPage.Settings));
+
+        _btnHeaderPlay = new RoundedButton
         {
             Text = "PLAY",
+            Size = new Size(104, 34),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Location = new Point(topBar.Width - 124, 11),
+            FillColor = Theme.StatusGreen,
+            HoverColor = Theme.StatusGreenHover,
+            ForeColor = Color.FromArgb(10, 16, 12),
+            ShowBorder = false,
+            CornerRadius = 7,
+        };
+        _btnHeaderPlay.Click += (_, _) => LaunchGame();
+        topBar.Resize += (_, _) => _btnHeaderPlay.Location = new Point(topBar.Width - 124, 11);
+
+        topBar.Controls.Add(_btnHeaderPlay);
+        topBar.Controls.Add(navPanel);
+        topBar.Controls.Add(brandPanel);
+
+        // Content host
+        _contentHost = new Panel
+        {
             Dock = DockStyle.Fill,
-            Height = 42,
-            BackColor = Color.FromArgb(34, 197, 94),
-            ForeColor = Color.FromArgb(10, 15, 12),
-            FlatStyle = FlatStyle.Flat,
-            Font = new Font("Segoe UI", 11f, FontStyle.Bold),
-            Cursor = Cursors.Hand,
+            BackColor = Theme.BgWindow,
         };
-        _btnPlay.FlatAppearance.BorderSize = 0;
-        _btnPlay.Click += (_, _) => LaunchGame();
 
-        footer.Controls.Add(_btnPlay);
-        root.Controls.Add(footer, 0, 4);
-
-        Controls.Add(root);
-    }
-
-    private static GroupBox CreateCard(string title)
-    {
-        return new GroupBox
+        _homePage = BuildHomePage();
+        _controlsPage = new ControlsPage(_bridge);
+        _controlsPage.SettingsChanged += () =>
         {
-            Text = title,
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            Padding = new Padding(12, 10, 12, 12),
-            Margin = new Padding(0, 0, 0, 12),
-            ForeColor = Color.FromArgb(209, 213, 219),
-            BackColor = Color.FromArgb(30, 33, 40),
+            SaveUiToConfig();
+            UpdateSummary();
         };
+        _settingsPage = BuildSettingsPage();
+
+        _contentHost.Controls.Add(_homePage);
+        _contentHost.Controls.Add(_controlsPage);
+        _contentHost.Controls.Add(_settingsPage);
+
+        Controls.Add(_contentHost);
+        Controls.Add(topBar);
     }
 
-    private static Label CreateFieldLabel(string text)
-    {
-        return new Label
-        {
-            Text = text,
-            AutoSize = true,
-            Anchor = AnchorStyles.Left,
-            ForeColor = Color.FromArgb(209, 213, 219),
-            Margin = new Padding(0, 6, 8, 6),
-        };
-    }
-
-    private static Button CreateSecondaryButton(string text)
+    private Button CreateNavTab(string text, NavPage page)
     {
         var btn = new Button
         {
             Text = text,
-            AutoSize = true,
-            Height = 28,
-            Padding = new Padding(8, 0, 8, 0),
-            BackColor = Color.FromArgb(50, 55, 66),
-            ForeColor = Color.White,
+            Width = 100,
+            Height = 55,
             FlatStyle = FlatStyle.Flat,
+            BackColor = Theme.BgSidebar,
+            ForeColor = Theme.TextSecondary,
+            Font = Theme.FontBodyBold,
             Cursor = Cursors.Hand,
-            Margin = new Padding(4, 2, 0, 2),
+            Margin = new Padding(0, 0, 6, 0),
         };
-        btn.FlatAppearance.BorderColor = Color.FromArgb(75, 85, 99);
+        btn.FlatAppearance.BorderSize = 0;
+        btn.FlatAppearance.MouseOverBackColor = Theme.BgCard;
+        btn.FlatAppearance.MouseDownBackColor = Theme.BgCardAlt;
+        btn.Paint += (_, e) =>
+        {
+            if (_activePage == page)
+            {
+                using var brush = new SolidBrush(Theme.RbCrimson);
+                e.Graphics.FillRectangle(brush, 12, btn.Height - 3, btn.Width - 24, 3);
+            }
+        };
+        btn.Click += (_, _) => SwitchPage(page);
+        _navButtons[page] = btn;
         return btn;
+    }
+
+    private void SwitchPage(NavPage page)
+    {
+        _activePage = page;
+        _homePage.Visible = page == NavPage.Home;
+        _controlsPage.Visible = page == NavPage.Controls;
+        _settingsPage.Visible = page == NavPage.Settings;
+
+        foreach (var kv in _navButtons)
+        {
+            kv.Value.ForeColor = kv.Key == page ? Theme.TextPrimary : Theme.TextSecondary;
+            kv.Value.Invalidate();
+        }
+
+        _btnHeaderPlay.Visible = page != NavPage.Home;
+        UpdateSummary();
+    }
+
+    private Panel BuildHomePage()
+    {
+        var page = new DoubleBufferedPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.BgWindow,
+        };
+        page.Paint += (_, e) => DrawHomeBackground(e.Graphics, page.ClientRectangle);
+
+        // Clean bottom overlay bar
+        var bottomBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 148,
+            BackColor = Color.Transparent,
+            Padding = new Padding(36, 16, 36, 28),
+            ColumnCount = 2,
+            RowCount = 1,
+        };
+        bottomBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bottomBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        var leftInfo = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent,
+        };
+
+        var lblTitle = new Label
+        {
+            Text = "ROCK BAND",
+            Font = Theme.CreateFont(28f, FontStyle.Bold),
+            ForeColor = Color.White,
+            BackColor = Color.Transparent,
+            AutoSize = true,
+            Location = new Point(0, 6),
+        };
+
+        _lblSummary = new Label
+        {
+            Text = "Keyboard & Mouse · Guitar  ·  Vulkan (NativeXRenderer)",
+            Font = Theme.FontBody,
+            ForeColor = Theme.TextSecondary,
+            BackColor = Color.Transparent,
+            AutoSize = true,
+            Location = new Point(2, 58),
+        };
+
+        _lblStatus = new Label
+        {
+            Text = "Ready to play",
+            Font = Theme.FontSmallBold,
+            ForeColor = Theme.StatusGreen,
+            BackColor = Color.Transparent,
+            AutoSize = true,
+            Location = new Point(2, 84),
+        };
+
+        leftInfo.Controls.Add(lblTitle);
+        leftInfo.Controls.Add(_lblSummary);
+        leftInfo.Controls.Add(_lblStatus);
+
+        var rightActions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            Dock = DockStyle.Bottom,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Padding = new Padding(16, 0, 0, 4),
+        };
+
+        var btnGameFolder = new RoundedButton
+        {
+            Text = "Game Folder...",
+            Size = new Size(128, 46),
+            Margin = new Padding(0, 0, 12, 0),
+            BackColor = Theme.BgWindow,
+            FillColor = Theme.BgInput,
+            HoverColor = Theme.BgInputHover,
+            BorderColor = Theme.BorderControl,
+            CornerRadius = 9,
+        };
+        btnGameFolder.Click += (_, _) => BrowseGameFolder();
+
+        _btnPlay = new RoundedButton
+        {
+            Text = "PLAY",
+            Size = new Size(196, 46),
+            Margin = new Padding(0),
+            BackColor = Theme.BgWindow,
+            FillColor = Theme.StatusGreen,
+            HoverColor = Theme.StatusGreenHover,
+            ForeColor = Color.FromArgb(10, 16, 12),
+            Font = Theme.FontCardTitle,
+            ShowBorder = false,
+            CornerRadius = 9,
+        };
+        _btnPlay.Click += (_, _) => LaunchGame();
+
+        rightActions.Controls.Add(btnGameFolder);
+        rightActions.Controls.Add(_btnPlay);
+
+        bottomBar.Controls.Add(leftInfo, 0, 0);
+        bottomBar.Controls.Add(rightActions, 1, 0);
+        page.Controls.Add(bottomBar);
+        return page;
+    }
+
+    private void DrawHomeBackground(Graphics g, Rectangle r)
+    {
+        if (r.Width <= 0 || r.Height <= 0) return;
+
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        if (_heroBg is not null)
+        {
+            float scale = Math.Max((float)r.Width / _heroBg.Width, (float)r.Height / _heroBg.Height);
+            int drawW = (int)Math.Ceiling(_heroBg.Width * scale);
+            int drawH = (int)Math.Ceiling(_heroBg.Height * scale);
+            int drawX = (r.Width - drawW) / 2;
+            int drawY = (r.Height - drawH) / 2;
+            g.DrawImage(_heroBg, drawX, drawY, drawW, drawH);
+        }
+        else
+        {
+            using var fallback = new SolidBrush(Theme.BgWindow);
+            g.FillRectangle(fallback, r);
+        }
+
+        // Smooth dark bottom scrim so text & Play button pop cleanly while keeping art visible
+        int scrimTop = Math.Max(0, r.Height - 280);
+        var scrimRect = new Rectangle(0, scrimTop, r.Width, r.Height - scrimTop);
+        using var grad = new LinearGradientBrush(
+            scrimRect,
+            Color.FromArgb(0, 11, 13, 20),
+            Color.FromArgb(238, 11, 13, 20),
+            LinearGradientMode.Vertical);
+        g.FillRectangle(grad, scrimRect);
+    }
+
+    private Panel BuildSettingsPage()
+    {
+        var page = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.BgWindow,
+            Padding = new Padding(28, 20, 28, 24),
+            AutoScroll = true,
+        };
+
+        var lblHeader = new Label
+        {
+            Text = "Settings",
+            Font = Theme.FontDisplay,
+            ForeColor = Theme.TextPrimary,
+            Dock = DockStyle.Top,
+            Height = 44,
+        };
+
+        var lblSub = new Label
+        {
+            Text = "Video, rendering, and runtime options saved to rockband1.toml",
+            Font = Theme.FontSmall,
+            ForeColor = Theme.TextSecondary,
+            Dock = DockStyle.Top,
+            Height = 26,
+        };
+
+        // Video card
+        var videoCard = CreateSectionCard("VIDEO & DISPLAY");
+        videoCard.Dock = DockStyle.Top;
+        videoCard.Height = 210;
+        videoCard.Margin = new Padding(0, 10, 0, 14);
+
+        var videoInner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 40, 16, 10) };
+
+        _cmbRenderer = new DarkComboBox { Width = 280 };
+        _cmbRenderer.Items.AddRange(["Vulkan - NativeXRenderer (Recommended)", "Direct3D 12 - Xenos"]);
+        _cmbRenderer.SelectedIndexChanged += (_, _) => UpdateSummary();
+
+        _cmbResolution = new DarkComboBox { Width = 280 };
+        foreach (var preset in ResolutionPresets)
+            _cmbResolution.Items.Add(preset.Label);
+        _cmbResolution.SelectedIndexChanged += (_, _) => UpdateSummary();
+
+        _tglFullscreen = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglFullscreen.CheckedChanged += (_, _) => UpdateSummary();
+
+        AddSettingsCardRow(videoInner, "Graphics Renderer", _cmbRenderer, 40);
+        AddSettingsCardRow(videoInner, "Window Resolution", _cmbResolution, 92);
+        AddSettingsCardRow(videoInner, "Fullscreen Mode", _tglFullscreen, 144);
+        videoCard.Controls.Add(videoInner);
+
+        // Gameplay & Diagnostics card
+        var miscCard = CreateSectionCard("GAMEPLAY & DIAGNOSTICS");
+        miscCard.Dock = DockStyle.Top;
+        miscCard.Height = 210;
+
+        var miscInner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 40, 16, 10) };
+
+        _tglAchievements = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglDebugHotkeys = new ToggleSwitch { OnColor = Theme.RbCrimson };
+
+        var btnRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 38,
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        var btnOpenToml = new RoundedButton { Text = "Open rockband1.toml", Size = new Size(156, 32), Margin = new Padding(0, 0, 8, 0) };
+        btnOpenToml.Click += (_, _) =>
+        {
+            SaveUiToConfig();
+            OpenPath(_tomlPath);
+        };
+        var btnOpenLog = new RoundedButton { Text = "Open rockband1.log", Size = new Size(148, 32) };
+        btnOpenLog.Click += (_, _) => OpenPath(Path.Combine(_gameDir, "rockband1.log"));
+
+        btnRow.Controls.Add(btnOpenToml);
+        btnRow.Controls.Add(btnOpenLog);
+
+        AddSettingsCardRow(miscInner, "Enable achievement popups", _tglAchievements, 40);
+        AddSettingsCardRow(miscInner, "Developer hotkeys (F3 / F4 / Console)", _tglDebugHotkeys, 92);
+        miscInner.Controls.Add(btnRow);
+        miscCard.Controls.Add(miscInner);
+
+        var spacer = new Panel { Dock = DockStyle.Top, Height = 16 };
+
+        // Game Files card
+        var filesCard = CreateSectionCard("GAME FILES (EXTRACTED XBOX 360 COPY)");
+        filesCard.Dock = DockStyle.Top;
+        filesCard.Height = 160;
+
+        var filesInner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 40, 16, 12) };
+        _txtGameRoot = new TextBox
+        {
+            Dock = DockStyle.Top,
+            BackColor = Theme.BgInput,
+            ForeColor = Theme.TextPrimary,
+            BorderStyle = BorderStyle.FixedSingle,
+            Font = Theme.FontBody,
+        };
+        _txtGameRoot.TextChanged += (_, _) => UpdateStatus();
+
+        var fileBtns = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 38,
+            FlowDirection = FlowDirection.LeftToRight,
+        };
+        var btnBrowseFolder = new RoundedButton { Text = "Browse Folder...", Size = new Size(134, 32), Margin = new Padding(0, 0, 8, 0) };
+        btnBrowseFolder.Click += (_, _) => BrowseGameFolder();
+        var btnBrowseXex = new RoundedButton { Text = "Choose XEX...", Size = new Size(122, 32) };
+        btnBrowseXex.Click += (_, _) => BrowseXexFile();
+        fileBtns.Controls.Add(btnBrowseFolder);
+        fileBtns.Controls.Add(btnBrowseXex);
+
+        filesInner.Controls.Add(fileBtns);
+        filesInner.Controls.Add(_txtGameRoot);
+        filesCard.Controls.Add(filesInner);
+
+        var spacer2 = new Panel { Dock = DockStyle.Top, Height = 16 };
+
+        page.Controls.Add(filesCard);
+        page.Controls.Add(spacer2);
+        page.Controls.Add(miscCard);
+        page.Controls.Add(spacer);
+        page.Controls.Add(videoCard);
+        page.Controls.Add(lblSub);
+        page.Controls.Add(lblHeader);
+        return page;
+    }
+
+    private static Panel CreateSectionCard(string title)
+    {
+        var card = new Panel
+        {
+            BackColor = Theme.BgCard,
+        };
+        card.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
+            using var path = Theme.CreateRoundedRect(rect, 10);
+            using var bg = new SolidBrush(Theme.BgCard);
+            g.FillPath(bg, path);
+            using var border = new Pen(Theme.BorderSubtle, 1);
+            g.DrawPath(border, path);
+
+            TextRenderer.DrawText(g, title, Theme.FontSmallBold,
+                new Point(16, 12), Theme.TextSecondary);
+        };
+        return card;
+    }
+
+    private static void AddSettingsCardRow(Panel host, string label, Control control, int y)
+    {
+        var lbl = new Label
+        {
+            Text = label,
+            Font = Theme.FontBody,
+            ForeColor = Theme.TextPrimary,
+            AutoSize = true,
+            Location = new Point(16, y + 6),
+        };
+        control.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        control.Location = new Point(host.Width - control.Width - 18, y);
+        host.Resize += (_, _) => control.Location = new Point(host.Width - control.Width - 18, y);
+
+        host.Controls.Add(lbl);
+        host.Controls.Add(control);
+    }
+
+    private static void DrawBrandLogo(Graphics g, Rectangle r)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+        TextRenderer.DrawText(g, "ROCK BAND", Theme.FontCardTitle, new Point(0, 11), Theme.TextPrimary);
+        TextRenderer.DrawText(g, "RECOMP LAUNCHER", Theme.FontSmall, new Point(1, 30), Theme.RbGold);
+    }
+
+    private static void DrawHeroBanner(Graphics g, Rectangle r)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+        var rect = new Rectangle(0, 0, r.Width - 1, r.Height - 1);
+        using var path = Theme.CreateRoundedRect(rect, 12);
+
+        using (var grad = new LinearGradientBrush(rect,
+            Color.FromArgb(42, 16, 28),
+            Color.FromArgb(16, 20, 34),
+            LinearGradientMode.Horizontal))
+        {
+            g.FillPath(grad, path);
+        }
+
+        // Subtle crimson stage accent stripe on left
+        using (var stripe = new SolidBrush(Theme.RbCrimson))
+        {
+            g.FillRectangle(stripe, 0, 22, 5, r.Height - 44);
+        }
+
+        using (var border = new Pen(Theme.BorderControl, 1))
+            g.DrawPath(border, path);
+
+        // 5 Rock Band fret dots motif on top-right
+        Color[] frets = [Theme.FretGreen, Theme.FretRed, Theme.FretYellow, Theme.FretBlue, Theme.FretOrange];
+        int dotStartX = r.Width - 150;
+        for (int i = 0; i < frets.Length; i++)
+        {
+            using var dotBrush = new SolidBrush(frets[i]);
+            g.FillEllipse(dotBrush, dotStartX + i * 24, 26, 12, 12);
+        }
+
+        TextRenderer.DrawText(g, "ROCK BAND", Theme.CreateFont(30f, FontStyle.Bold),
+            new Point(28, 30), Color.White);
+
+        TextRenderer.DrawText(g, "WINDOWS x64 STATIC RECOMPILATION  ·  TITLE ID 45410829",
+            Theme.FontSmallBold, new Point(31, 86), Theme.RbGold);
+
+        TextRenderer.DrawText(g, "Plug in a guitar, drum kit, or configure keyboard & mouse controls in the Controls tab.",
+            Theme.FontBody, new Point(31, 118), Theme.TextSecondary);
     }
 
     private void LoadSettingsIntoUi()
     {
         _txtGameRoot.Text = _config.GetString("game_data_root", "");
-
         _cmbRenderer.SelectedIndex = _config.GetBool("native_x_renderer", true) ? 0 : 1;
-
-        var instrument = _config.GetString("input_instrument", "guitar").Trim().ToLowerInvariant();
-        _cmbInstrument.SelectedIndex = instrument switch
-        {
-            "drums" => 1,
-            "controller" => 2,
-            _ => 0,
-        };
-        UpdateInstrumentHint();
 
         int width = _config.GetInt("window_width", 1280);
         int height = _config.GetInt("window_height", 720);
@@ -347,18 +658,11 @@ internal sealed class MainForm : Form
             _cmbResolution.SelectedIndex = _cmbResolution.Items.Count - 1;
         }
 
-        _chkFullscreen.Checked = _config.GetBool("fullscreen", false);
-        _chkAchievements.Checked = _config.GetBool("achievement_popups", false);
-    }
+        _tglFullscreen.Checked = _config.GetBool("fullscreen", false);
+        _tglAchievements.Checked = _config.GetBool("achievement_popups", false);
+        _tglDebugHotkeys.Checked = _config.GetBool("debug_hotkeys", true);
 
-    private void UpdateInstrumentHint()
-    {
-        _lblInstrumentHint.Text = _cmbInstrument.SelectedIndex switch
-        {
-            2 => "LT=Green  LB=Red  RB=Yellow  RT=Blue  A=Orange  (Auto-strum)",
-            1 => "Drums mode (XInput drum kit)",
-            _ => "Guitar mode (Frets + Strum)",
-        };
+        _controlsPage.LoadFromConfig(_config);
     }
 
     private void SaveUiToConfig()
@@ -368,16 +672,7 @@ internal sealed class MainForm : Form
             _config.SetString("game_data_root", gameRoot);
 
         _config.SetString("gpu_plugin", "xenos");
-
         _config.SetBool("native_x_renderer", _cmbRenderer.SelectedIndex == 0);
-
-        var instrument = _cmbInstrument.SelectedIndex switch
-        {
-            1 => "drums",
-            2 => "controller",
-            _ => "guitar",
-        };
-        _config.SetString("input_instrument", instrument);
 
         if (_cmbResolution.SelectedIndex >= 0 && _cmbResolution.SelectedIndex < ResolutionPresets.Length)
         {
@@ -387,10 +682,23 @@ internal sealed class MainForm : Form
             _config.SetDouble("native_x_renderer_resolution_scale", preset.RenderScale);
         }
 
-        _config.SetBool("fullscreen", _chkFullscreen.Checked);
-        _config.SetBool("achievement_popups", _chkAchievements.Checked);
+        _config.SetBool("fullscreen", _tglFullscreen.Checked);
+        _config.SetBool("achievement_popups", _tglAchievements.Checked);
+        _config.SetBool("debug_hotkeys", _tglDebugHotkeys.Checked);
 
+        _controlsPage.SaveToConfig(_config);
         _config.Save(_tomlPath);
+    }
+
+    private void UpdateSummary()
+    {
+        if (_lblSummary is null) return;
+
+        string input = _controlsPage.GetActiveSummary();
+        string renderer = _cmbRenderer.SelectedIndex == 0 ? "Vulkan" : "D3D12";
+        string res = _cmbResolution.SelectedItem?.ToString() ?? "1280 x 720";
+        string mode = _tglFullscreen.Checked ? "Fullscreen" : "Windowed";
+        _lblSummary.Text = $"{input}  ·  {renderer} · {res} · {mode}";
     }
 
     private void BrowseGameFolder()
@@ -434,30 +742,49 @@ internal sealed class MainForm : Form
         if (!hasExe)
         {
             _lblStatus.Text = $"rockband1.exe not found in {_gameDir}. Build the game first.";
-            _lblStatus.ForeColor = Color.FromArgb(248, 113, 113);
-            _btnPlay.Enabled = false;
+            _lblStatus.ForeColor = Theme.StatusRed;
+            SetPlayEnabled(false);
             return;
         }
 
         if (!hasRoot)
         {
             _lblStatus.Text = "Select your extracted Rock Band folder (containing default.xex and gen/).";
-            _lblStatus.ForeColor = Color.FromArgb(251, 191, 36);
-            _btnPlay.Enabled = false;
+            _lblStatus.ForeColor = Theme.StatusAmber;
+            SetPlayEnabled(false);
             return;
         }
 
         if (!hasXex || !hasGen)
         {
             _lblStatus.Text = "Warning: selected folder is missing default.xex or gen/ directory.";
-            _lblStatus.ForeColor = Color.FromArgb(251, 191, 36);
-            _btnPlay.Enabled = true;
+            _lblStatus.ForeColor = Theme.StatusAmber;
+            SetPlayEnabled(true);
             return;
         }
 
         _lblStatus.Text = "Ready to play — default.xex and gen/ verified.";
-        _lblStatus.ForeColor = Color.FromArgb(74, 222, 128);
-        _btnPlay.Enabled = true;
+        _lblStatus.ForeColor = Theme.StatusGreen;
+        SetPlayEnabled(true);
+    }
+
+    private void SetPlayEnabled(bool enabled)
+    {
+        _btnPlay.Enabled = enabled;
+        _btnHeaderPlay.Enabled = enabled;
+    }
+
+    private static void OpenPath(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path) || File.Exists(path))
+                Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignore shell launch failures
+        }
     }
 
     private async void LaunchGame()
@@ -476,8 +803,9 @@ internal sealed class MainForm : Form
             var gameRoot = _txtGameRoot.Text.Trim().Replace('\\', '/');
             var args = string.IsNullOrEmpty(gameRoot) ? "" : $"--game_data_root=\"{gameRoot}\"";
 
-            _btnPlay.Enabled = false;
+            SetPlayEnabled(false);
             _btnPlay.Text = "RUNNING...";
+            _btnHeaderPlay.Text = "RUNNING";
 
             var process = Process.Start(new ProcessStartInfo
             {
@@ -498,7 +826,18 @@ internal sealed class MainForm : Form
         finally
         {
             _btnPlay.Text = "PLAY";
+            _btnHeaderPlay.Text = "PLAY";
             UpdateStatus();
         }
+    }
+}
+
+internal sealed class DoubleBufferedPanel : Panel
+{
+    public DoubleBufferedPanel()
+    {
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
     }
 }

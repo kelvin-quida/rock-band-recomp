@@ -10,3 +10,4 @@ struct BR_State {std::uint64_t buttons;std::int32_t axes[16];std::uint8_t hats[4
 BR_API int BR_List(BR_Device* devices,int capacity);
 BR_API int BR_Read(const char* id,BR_State* state);
 BR_API float BR_Value(const BR_State* state,const char* binding);
+BR_API int BR_Label(const char* id,const char* token,char* out,int capacity);
