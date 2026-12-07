@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace RockBandLauncher;
@@ -77,7 +78,12 @@ internal sealed class TomlConfig
 
     public void SetInt(string key, int value)
     {
-        SetRawValue(key, value.ToString());
+        SetRawValue(key, value.ToString(CultureInfo.InvariantCulture));
+    }
+
+    public void SetDouble(string key, double value)
+    {
+        SetRawValue(key, value.ToString("0.0###", CultureInfo.InvariantCulture));
     }
 
     private string? GetRawValue(string key)

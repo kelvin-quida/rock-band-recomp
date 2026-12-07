@@ -104,17 +104,16 @@
     },
     {
       "id": "resolution",
-      "label": "Window Size",
+      "label": "Resolution",
       "group": "Video",
-      "help": "Window resolution when running in Windowed mode.",
-      "when": { "fullscreen": "false" },
+      "help": "Internal render resolution and windowed size.",
       "choices": [
-        { "label": "1280x720 (720p)", "set": { "window_width": "1280", "window_height": "720" } },
-        { "label": "1920x1080 (1080p)", "set": { "window_width": "1920", "window_height": "1080" } },
-        { "label": "2560x1440 (1440p)", "set": { "window_width": "2560", "window_height": "1440" } },
-        { "label": "3840x2160 (4K)", "set": { "window_width": "3840", "window_height": "2160" } }
+        { "label": "1280x720 (720p)", "set": { "window_width": "1280", "window_height": "720", "native_x_renderer_resolution_scale": "1.0" } },
+        { "label": "1920x1080 (1080p)", "set": { "window_width": "1920", "window_height": "1080", "native_x_renderer_resolution_scale": "1.5" } },
+        { "label": "2560x1440 (1440p)", "set": { "window_width": "2560", "window_height": "1440", "native_x_renderer_resolution_scale": "2.0" } },
+        { "label": "3840x2160 (4K)", "set": { "window_width": "3840", "window_height": "2160", "native_x_renderer_resolution_scale": "3.0" } }
       ],
-      "defaults": { "window_width": "1280", "window_height": "720" }
+      "defaults": { "window_width": "1280", "window_height": "720", "native_x_renderer_resolution_scale": "1.0" }
     },
     {
       "id": "async_shader_compilation",

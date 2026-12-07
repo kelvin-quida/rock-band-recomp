@@ -4,12 +4,12 @@ namespace RockBandLauncher;
 
 internal sealed class MainForm : Form
 {
-    private static readonly (string Label, int Width, int Height)[] ResolutionPresets =
+    private static readonly (string Label, int Width, int Height, double RenderScale)[] ResolutionPresets =
     [
-        ("1280 x 720 (720p)", 1280, 720),
-        ("1920 x 1080 (1080p)", 1920, 1080),
-        ("2560 x 1440 (1440p)", 2560, 1440),
-        ("3840 x 2160 (4K)", 3840, 2160),
+        ("1280 x 720 (720p)", 1280, 720, 1.0),
+        ("1920 x 1080 (1080p)", 1920, 1080, 1.5),
+        ("2560 x 1440 (1440p)", 2560, 1440, 2.0),
+        ("3840 x 2160 (4K)", 3840, 2160, 3.0),
     ];
 
     private readonly string _gameDir;
@@ -384,6 +384,7 @@ internal sealed class MainForm : Form
             var preset = ResolutionPresets[_cmbResolution.SelectedIndex];
             _config.SetInt("window_width", preset.Width);
             _config.SetInt("window_height", preset.Height);
+            _config.SetDouble("native_x_renderer_resolution_scale", preset.RenderScale);
         }
 
         _config.SetBool("fullscreen", _chkFullscreen.Checked);
