@@ -1,0 +1,37 @@
+﻿diff --git a/src/state.cpp b/src/state.cpp
+index 03e495b..96f3566 100644
+--- a/src/state.cpp
++++ b/src/state.cpp
+@@ -172,21 +172,32 @@ void ScanPackets(const uint8_t* base, uint32_t begin, uint32_t end, PacketScan&
+               break;
+             }
+             case 0x2F: {  // LOAD_ALU_CONSTANT
++              if (count < 3) return void(out.complete = false);
+               uint32_t address = PhysicalToVirtual(Load32(base, p) & 0x3FFFFFFF);
+               uint32_t ot = Load32(base, p + 4);
+               uint32_t size = Load32(base, p + 8) & 0xFFF;
+               uint32_t reg = ConstantBase((ot >> 16) & 0xFF) + (ot & 0x7FF);
++              if ((address & 0x1FFFFFFFu) + uint64_t(size) * 4 > 0x20000000ull) return void(out.complete = false);
+               for (uint32_t i = 0; i < size; ++i) out.loads.emplace_back(reg + i, PacketData32(base, address + 4 * i));
+               break;
+             }
+             case 0x27:    // IM_LOAD
+             case 0x2B: {  // IM_LOAD_IMMEDIATE: the microcode follows in the packet
++              if (count < 2) return void(out.complete = false);
+               uint32_t type = Load32(base, p);
+               uint32_t start_size = Load32(base, p + 4);
+               bool immediate = opcode == 0x2B;
+               uint32_t address = immediate ? p + 8 : PhysicalToVirtual(type & ~3u);
+               uint32_t dwords = start_size & 0xFFFF;
+               if (immediate && dwords > count - 2) dwords = count - 2;
++              if (!immediate && (address & 0x1FFFFFFFu) + uint64_t(dwords) * 4 > 0x20000000ull) {
++                static std::atomic<bool> logged_oob{false};
++                if (!logged_oob.exchange(true)) {
++                  REXLOG_WARN("[native_x_renderer] ScanPackets: IM_LOAD 0x{:08x} ({} dwords) exceeds physical memory",
++                              address, dwords);
++                }
++                return void(out.complete = false);
++              }
+               const auto* ucode = reinterpret_cast<const uint32_t*>(PacketData(base, address));
+               if (copy_microcode) {
+                 out.shader_loads.push_back(

@@ -1,3 +1,21 @@
+# Rock Band Recomp v0.4.1
+
+## Changes
+- Fixed a native crash (`0xC0000005` access violation in `VCRUNTIME140.dll!memcpy`) in `NativeXRenderer` (`StateTracker::Enter` / `ScanPackets`) when a command buffer segment change (`KickSegment` / `NewSegment`) encountered an `IM_LOAD` / `IM_LOAD_IMMEDIATE` or `LOAD_ALU_CONSTANT` packet whose length or address exceeded the 512 MB physical memory arena.
+
+## Included files
+- `rockband1.exe`
+- `rb1-input.dll`, `rexgpu-xenos.dll`, `rexruntime.dll`
+- `amd_fidelityfx_vk.dll`, `nvngx_dlss.dll`
+- `RockBandLauncher.exe` + runtime files
+- `recomplauncher.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+
+## Notes
+- Requires .NET 10 runtime installed (launcher is framework-dependent).
+- Internal resolution scaling (`native_x_renderer_resolution_scale`) applies to the **Vulkan - NativeXRenderer (Recommended)** backend.
+
+---
+
 # Rock Band Recomp v0.4.0
 
 ## Changes
