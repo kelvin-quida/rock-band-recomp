@@ -9,10 +9,9 @@ This document describes the workflow used to turn the Xbox 360 `default.xex` of 
   ```
 - Keep `default.xex` alongside `charnames.zbm`, `gen/` (`main.hdr` and `.ark` archives), and `videos/`.
 
-## 2. Patched SDK Build (`Build-Sdk.ps1`)
-- Fetches `rexglue/rexglue-sdk` at commit `bd833a2ab69d305f99ddf57418fc38ffec8af93d`.
-- Applies `sdk-patches/0001-tbrb-graphics-pacing.patch` and `sdk-patches/0002-nonblocking-pipeline-submission.patch`.
-- Compiles the SDK with `clang++` and Ninja in Release mode (`x86-64-v2`).
+## 2. SDK and Renderer (git submodules)
+- ReXGlue SDK (`thirdparty/rexglue-sdk`) and NativeXRenderer (`native_x_renderer`) are tracked as submodules of the `kelvin-quida` forks (branch `rockband-recomp`), which already contain all Rock Band changes (no patch step).
+- Compiled with `clang++` and Ninja in Release mode (`x86-64-v2`) as part of the main CMake build.
 
 ## 3. Static Code Generation (`rexglue.exe codegen`)
 - Reads `rockband1_manifest.toml`, `config/codegen.toml`, and `config/pointers.toml`.

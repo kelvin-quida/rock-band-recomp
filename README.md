@@ -1,4 +1,4 @@
-﻿# Rock Band Recomp
+# Rock Band Recomp
 
 <p align="center">
   <strong>An experimental native Windows x64 static recompilation project for Rock Band (Xbox 360).</strong>
@@ -137,12 +137,10 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
 â”œâ”€â”€ licenses/             # Upstream third-party license notices
 â”œâ”€â”€ native_x_renderer/    # NativeXRenderer (Vulkan via DiligentCore)
 â”œâ”€â”€ scripts/              # Windows toolchain discovery (DevTools.ps1)
-â”œâ”€â”€ sdk-patches/          # Graphics pacing patches for ReXGlue SDK
 â”œâ”€â”€ src/                  # Native C++ entry point, app hooks, NativeXRenderer profile, input/math shims
 â”œâ”€â”€ thirdparty/           # ReXGlue SDK (kelvin-quida fork)
 â”œâ”€â”€ tools/                # Python scripts for PE .pdata & indirect pointer discovery
 â”œâ”€â”€ Build-Launcher.ps1    # Builds RockBandLauncher.exe
-â”œâ”€â”€ Build-Sdk.ps1         # Legacy standalone SDK patch/build helper
 â”œâ”€â”€ CMakeLists.txt        # Native build definition
 â”œâ”€â”€ Package-Release.ps1   # Packages portable release ZIP for Recomp Launcher
 â”œâ”€â”€ recomplauncher.json   # Recomp Launcher manifest

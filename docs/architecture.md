@@ -11,7 +11,7 @@ Rock Band Recomp uses **static binary recompilation** via the ReXGlue SDK (`0.10
 
 2. **ReXGlue Runtime & Graphics (`rexruntime.dll`, `rexgpu-xenos.dll`)**
    - Provides HLE implementations of Xbox 360 Kernel (`XboxKrnl`) and XAM services, memory management, threading, filesystem mapping (`game_data_root`), and audio output.
-   - Translates Xbox 360 ATI Xenos GPU commands and shaders to **Direct3D 12** (`xenos` plugin), with graphics pacing and non-blocking pipeline patches applied in `sdk-patches/`.
+   - Translates Xbox 360 ATI Xenos GPU commands and shaders to **Direct3D 12** (`xenos` plugin), with graphics pacing and non-blocking pipeline changes carried in the `kelvin-quida/rexglue-sdk` fork (`rockband-recomp` branch).
 
 3. **Native Application & Compatibility Shims (`src/`)**
    - `src/main.cpp` & `src/rockband1_app.h`: Entry point (`REX_DEFINE_APP`), path/config resolution (`rockband1.toml`), window title, and diagnostic `--dump_image` hook.
