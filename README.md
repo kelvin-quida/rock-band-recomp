@@ -1,4 +1,4 @@
-# Rock Band Recomp
+﻿# Rock Band Recomp
 
 <p align="center">
   <strong>An experimental native Windows x64 static recompilation project for Rock Band (Xbox 360).</strong>
@@ -32,7 +32,7 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
 - [x] Boot into the game with Direct3D 12 (`xenos`) and audio output initialized
 - [x] Integrate **NativeXRenderer** (Vulkan via DiligentCore) for native 60 FPS rendering with `TextureLock` readback
 - [x] Implement player-one Guitar/Drum XInput subtype emulation (`XamInputGetCapabilities`)
-- [x] Provide renderer switching (**Vulkan — Recommended** / **Direct3D 12**) in `RockBandLauncher` and `recomplauncher.json`
+- [x] Provide renderer switching (**Vulkan â€” Recommended** / **Direct3D 12**) in `RockBandLauncher` and `recomplauncher.json`
 - [ ] Validate full song gameplay, scoring, and audio/video synchronization
 - [ ] Validate physical Guitar and Drum controller mappings
 - [ ] Investigate offline/stubbed Xbox Live & DLC (`.con`/`.live`) support
@@ -41,10 +41,10 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
 
 ## Technology Stack
 
-- **Recompiler & Runtime:** [ElGuslml/rexglue-sdk](https://github.com/ElGuslml/rexglue-sdk) (`recomp` branch, in `thirdparty/rexglue-sdk`)
-- **Native Renderer (Recommended):** [ElGuslml/NativeXRenderer](https://github.com/ElGuslml/NativeXRenderer) (Vulkan via DiligentCore, in `native_x_renderer`)
+- **Recompiler & Runtime:** fork [kelvin-quida/rexglue-sdk](https://github.com/kelvin-quida/rexglue-sdk) of [ElGuslml/rexglue-sdk](https://github.com/ElGuslml/rexglue-sdk) (branch `rockband-recomp`, submodule in `thirdparty/rexglue-sdk`)
+- **Native Renderer (Recommended):** fork [kelvin-quida/NativeXRenderer](https://github.com/kelvin-quida/NativeXRenderer) of [ElGuslml/NativeXRenderer](https://github.com/ElGuslml/NativeXRenderer) (branch `rockband-recomp`, Vulkan via DiligentCore, submodule in `native_x_renderer`)
 - **Language:** C++23 (`clang-cl` / LLVM targeting `x86_64-pc-windows-msvc`)
-- **Build System:** CMake (≥ 3.25) + Ninja
+- **Build System:** CMake (â‰¥ 3.25) + Ninja
 - **Graphics & Audio:** Vulkan (`NativeXRenderer`, recommended) / Direct3D 12 (`rexgpu-xenos`, fallback) & Windows audio / XAudio2 via ReXGlue
 - **Input:** SDL3 (via `rb1-input.dll`) + XInput subtype hooks
 - **Launchers:** Standalone WinForms launcher (`launcher-src/`) and [Recomp Launcher](https://recomplauncher.com/) manifest (`recomplauncher.json`)
@@ -59,7 +59,7 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
   - Visual Studio 2022 (or Build Tools) with **Desktop development with C++** and Windows SDK
   - **LLVM / Clang** (`clang`, `clang++`, `clang-cl`)
   - **Vulkan SDK** (1.4+, with `VULKAN_SDK` environment variable set)
-  - **CMake** (≥ 3.25) and **Ninja**
+  - **CMake** (â‰¥ 3.25) and **Ninja**
   - **Python 3.10+** (for pointer-discovery scripts in `tools/`)
   - **.NET 10 SDK** (optional, to build `RockBandLauncher.exe`)
 - **Game Files:** Your own legally obtained, extracted Xbox 360 copy of *Rock Band (USA)*:
@@ -123,7 +123,7 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
 | Guitar / Keyboard input | **In progress** | `XamInputGetCapabilities` spoofed as Guitar; testing in-game |
 | Drum controller | **Not tested** | Supported via `input_instrument = "drums"` in `rockband1.toml` |
 | Gameplay & A/V sync | **Not tested** | Pending full song playthrough validation |
-| Microphone / Vocals | **Not tested** | — |
+| Microphone / Vocals | **Not tested** | â€” |
 | DLC (`.con` / `.live`) | **Not tested** | Planned for future investigation |
 
 ---
@@ -131,23 +131,23 @@ Instead of traditional dynamic emulation, the project uses the **ReXGlue SDK** t
 ## Project Structure
 
 ```text
-├── config/               # ReXGlue codegen and indirect-pointer configuration
-├── docs/                 # Architecture and pipeline documentation
-├── launcher-src/         # Standalone Windows launcher (.NET WinForms)
-├── licenses/             # Upstream third-party license notices
-├── native_x_renderer/    # NativeXRenderer (Vulkan via DiligentCore)
-├── scripts/              # Windows toolchain discovery (DevTools.ps1)
-├── sdk-patches/          # Graphics pacing patches for ReXGlue SDK
-├── src/                  # Native C++ entry point, app hooks, NativeXRenderer profile, input/math shims
-├── thirdparty/           # ReXGlue SDK (ElGuslml recomp branch)
-├── tools/                # Python scripts for PE .pdata & indirect pointer discovery
-├── Build-Launcher.ps1    # Builds RockBandLauncher.exe
-├── Build-Sdk.ps1         # Legacy standalone SDK patch/build helper
-├── CMakeLists.txt        # Native build definition
-├── Package-Release.ps1   # Packages portable release ZIP for Recomp Launcher
-├── recomplauncher.json   # Recomp Launcher manifest
-├── rockband1_manifest.toml
-└── rockband1.toml        # Runtime configuration
+â”œâ”€â”€ config/               # ReXGlue codegen and indirect-pointer configuration
+â”œâ”€â”€ docs/                 # Architecture and pipeline documentation
+â”œâ”€â”€ launcher-src/         # Standalone Windows launcher (.NET WinForms)
+â”œâ”€â”€ licenses/             # Upstream third-party license notices
+â”œâ”€â”€ native_x_renderer/    # NativeXRenderer (Vulkan via DiligentCore)
+â”œâ”€â”€ scripts/              # Windows toolchain discovery (DevTools.ps1)
+â”œâ”€â”€ sdk-patches/          # Graphics pacing patches for ReXGlue SDK
+â”œâ”€â”€ src/                  # Native C++ entry point, app hooks, NativeXRenderer profile, input/math shims
+â”œâ”€â”€ thirdparty/           # ReXGlue SDK (kelvin-quida fork)
+â”œâ”€â”€ tools/                # Python scripts for PE .pdata & indirect pointer discovery
+â”œâ”€â”€ Build-Launcher.ps1    # Builds RockBandLauncher.exe
+â”œâ”€â”€ Build-Sdk.ps1         # Legacy standalone SDK patch/build helper
+â”œâ”€â”€ CMakeLists.txt        # Native build definition
+â”œâ”€â”€ Package-Release.ps1   # Packages portable release ZIP for Recomp Launcher
+â”œâ”€â”€ recomplauncher.json   # Recomp Launcher manifest
+â”œâ”€â”€ rockband1_manifest.toml
+â””â”€â”€ rockband1.toml        # Runtime configuration
 ```
 
 ---
@@ -167,5 +167,6 @@ No copyrighted game binaries, music, charts, textures, or assets are distributed
 
 ## License & Third-Party Notices
 
-Original contributions in this repository are licensed under the **BSD 3-Clause License** — see [LICENSE](LICENSE).
+Original contributions in this repository are licensed under the **BSD 3-Clause License** â€” see [LICENSE](LICENSE).
 Third-party open-source components (including **ReXGlue SDK** under BSD 3-Clause, **SDL3** under zlib, and reference tooling under BSD 3-Clause) and adapted compatibility files retain their original notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/) for details.
+
