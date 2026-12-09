@@ -93,6 +93,28 @@ internal static class Theme
         }
     }
 
+    public static void EnableDarkScrollbars(Control control)
+    {
+        static void Apply(IntPtr handle)
+        {
+            try
+            {
+                SetWindowTheme(handle, "DarkMode_Explorer", null);
+            }
+            catch
+            {
+                // Ignore on older Windows versions
+            }
+        }
+
+        if (control.IsHandleCreated)
+            Apply(control.Handle);
+        control.HandleCreated += (_, _) => Apply(control.Handle);
+    }
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr hwnd, string? pszSubAppName, string? pszSubIdList);
 }

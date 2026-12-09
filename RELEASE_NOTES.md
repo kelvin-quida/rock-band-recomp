@@ -1,3 +1,31 @@
+# Rock Band Recomp v0.6.0
+
+## Changes
+- **New DLCs Tab in `RockBandLauncher.exe` (`launcher-src/DlcManager.cs`, `launcher-src/MainForm.cs`)**:
+  - Scans folders recursively or adds individual Xbox 360 CON/LIVE STFS DLC packages for Rock Band (`Title ID 45410829`).
+  - Displays package name, package type, content type (`Marketplace DLC` / `CON`), size, and path with per-pack enable/disable checkboxes, **Enable All** / **Disable All**, and **Remove Selected**.
+  - Persists enabled and disabled packages in `content_packages.txt` under the configured `user_data_root`.
+- **RB2+ DLC Compatibility & MOGG Decryption (`src/cheats.cpp`)**:
+  - Hooks `NtCreateFile`, `NtOpenFile`, `NtReadFile`, `NtReadFileScatter`, and `NtClose` to patch newer `songs.dta` metadata (`format 3/4`, `version 2/3/4`, `(fake {== $SONG_VERSION 0})`) in memory and decrypt encrypted `.mogg` audio streams on the fly using AES-128-ECB (BCrypt).
+- **Skip Intro Option (`skip_intro`) (`src/cheats.cpp`, `launcher-src/MainForm.cs`)**:
+  - Added `skip_intro` CVAR and a toggle in **Settings → Gameplay & Diagnostics** to skip `rb_cinematic.bik` on startup.
+- **Launcher UI & Dark Theme Improvements (`launcher-src/CustomControls.cs`, `launcher-src/ControlsPage.cs`, `launcher-src/Theme.cs`)**:
+  - Added custom-drawn `DarkComboBox` and `DarkListView` controls and enabled `DarkMode_Explorer` scrollbars across launcher pages.
+  - Improved `ControlsPage` scroll layout and responsive device list sizing.
+
+## Included files
+- `rockband1.exe`
+- `rb1-input.dll`, `rexgpu-xenos.dll`, `rexruntime.dll`
+- `amd_fidelityfx_vk.dll`, `nvngx_dlss.dll`
+- `RockBandLauncher.exe` + runtime files
+- `recomplauncher.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+
+## Notes
+- Requires .NET 10 runtime installed (launcher is framework-dependent).
+- Internal resolution scaling (`native_x_renderer_resolution_scale`) applies to the **Vulkan - NativeXRenderer (Recommended)** backend.
+
+---
+
 # Rock Band Recomp v0.5.0
 
 ## Changes

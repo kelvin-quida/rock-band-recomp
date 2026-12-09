@@ -17,6 +17,7 @@ internal sealed class ControlsPage : UserControl
     private Label _lblMappingSubtitle = null!;
     private RoundedButton _btnReset = null!;
     private Panel _mappingScroll = null!;
+    private Panel _mappingContent = null!;
 
     private List<ControllerDeviceInfo> _detectedControllers = [];
     private string _selectedDeviceId = "keyboard";
@@ -229,6 +230,13 @@ internal sealed class ControlsPage : UserControl
             BackColor = Theme.BgSidebar,
             Padding = new Padding(0, 6, 0, 6),
         };
+        Theme.EnableDarkScrollbars(_deviceList);
+        _deviceList.Resize += (_, _) =>
+        {
+            int itemW = Math.Max(180, _deviceList.ClientSize.Width - 8);
+            foreach (Control ctrl in _deviceList.Controls)
+                ctrl.Width = itemW;
+        };
 
         _leftPanel.Controls.Add(_deviceList);
         _leftPanel.Controls.Add(lblFooterHint);
@@ -302,8 +310,17 @@ internal sealed class ControlsPage : UserControl
             Dock = DockStyle.Fill,
             AutoScroll = true,
             BackColor = Theme.BgWindow,
-            Padding = new Padding(0, 6, 8, 12),
+            Padding = new Padding(0, 4, 8, 12),
         };
+        Theme.EnableDarkScrollbars(_mappingScroll);
+
+        _mappingContent = new Panel
+        {
+            Dock = DockStyle.Top,
+            BackColor = Theme.BgWindow,
+            Height = 400,
+        };
+        _mappingScroll.Controls.Add(_mappingContent);
 
         _rightPanel.Controls.Add(_mappingScroll);
         _rightPanel.Controls.Add(headerBar);
@@ -423,19 +440,22 @@ internal sealed class ControlsPage : UserControl
     {
         CancelCapture();
         _lblLiveTest = null;
+        _mappingScroll.AutoScrollPosition = Point.Empty;
         _mappingScroll.SuspendLayout();
-        _mappingScroll.Controls.Clear();
+        _mappingContent.SuspendLayout();
+        _mappingContent.Controls.Clear();
 
         bool isKeyboard = _selectedDeviceId == "keyboard";
         var selectedController = _detectedControllers.FirstOrDefault(d => d.Id == _selectedDeviceId);
 
+        int contentHeight;
         if (isKeyboard || selectedController is null)
         {
             _lblMappingTitle.Text = "Mapping · Keyboard and mouse";
             _lblMappingSubtitle.Text = "Click a slot and press a key · Right-click or Delete to clear";
             bool active = _activeControllerDevice == "keyboard" && _mnkEnabled;
             SetBadge(active ? "Active" : "Off", active);
-            BuildKeyboardMappingContent();
+            contentHeight = BuildKeyboardMappingContent();
         }
         else
         {
@@ -443,10 +463,12 @@ internal sealed class ControlsPage : UserControl
             _lblMappingSubtitle.Text = "Click a slot and press a button, strum, or move an axis · Right-click to clear";
             bool active = _activeControllerDevice == selectedController.Id;
             SetBadge(active ? "Active" : "Standby", active);
-            BuildControllerMappingContent(selectedController);
+            contentHeight = BuildControllerMappingContent(selectedController);
         }
 
+        _mappingContent.Height = contentHeight + 12;
         _badgeState.Location = new Point(_lblMappingTitle.Right + 10, 5);
+        _mappingContent.ResumeLayout();
         _mappingScroll.ResumeLayout();
     }
 
@@ -468,10 +490,10 @@ internal sealed class ControlsPage : UserControl
         _badgeState.Invalidate();
     }
 
-    private void BuildKeyboardMappingContent()
+    private int BuildKeyboardMappingContent()
     {
         int y = 4;
-        int width = Math.Max(480, _mappingScroll.ClientSize.Width - 24);
+        int width = Math.Max(480, _mappingContent.ClientSize.Width - 10);
 
         // 1. Toggle: Active
         bool kbActive = _activeControllerDevice == "keyboard" && _mnkEnabled;
@@ -540,12 +562,14 @@ internal sealed class ControlsPage : UserControl
             var (slot1, slot2) = InputMapping.SplitKeybindSlots(raw);
             y = AddKeyboardBindRow(def, slot1, slot2, y, width);
         }
+
+        return y;
     }
 
-    private void BuildControllerMappingContent(ControllerDeviceInfo dev)
+    private int BuildControllerMappingContent(ControllerDeviceInfo dev)
     {
         int y = 4;
-        int width = Math.Max(480, _mappingScroll.ClientSize.Width - 24);
+        int width = Math.Max(480, _mappingContent.ClientSize.Width - 10);
 
         bool isThisActive = _activeControllerDevice == dev.Id;
         var tglUse = new ToggleSwitch { Checked = isThisActive, OnColor = Theme.StatusGreen };
@@ -617,6 +641,8 @@ internal sealed class ControlsPage : UserControl
             _controllerBinds.TryGetValue(def.ActionKey, out var token);
             y = AddControllerBindRow(def, token, y, width);
         }
+
+        return y;
     }
 
     private int AddSettingRow(string labelText, Control rightControl, int y, int width)
@@ -647,7 +673,7 @@ internal sealed class ControlsPage : UserControl
 
         row.Controls.Add(lbl);
         row.Controls.Add(rightControl);
-        _mappingScroll.Controls.Add(row);
+        _mappingContent.Controls.Add(row);
         return y + 44;
     }
 
@@ -660,8 +686,9 @@ internal sealed class ControlsPage : UserControl
             ForeColor = Theme.TextSecondary,
             Location = new Point(4, y),
             Size = new Size(width, 22),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
-        _mappingScroll.Controls.Add(lbl);
+        _mappingContent.Controls.Add(lbl);
         return y + 24;
     }
 
@@ -701,7 +728,7 @@ internal sealed class ControlsPage : UserControl
 
         row.Controls.Add(btn1);
         row.Controls.Add(btn2);
-        _mappingScroll.Controls.Add(row);
+        _mappingContent.Controls.Add(row);
         return y + 44;
     }
 
@@ -725,7 +752,7 @@ internal sealed class ControlsPage : UserControl
         };
 
         row.Controls.Add(btn);
-        _mappingScroll.Controls.Add(row);
+        _mappingContent.Controls.Add(row);
         return y + 44;
     }
 

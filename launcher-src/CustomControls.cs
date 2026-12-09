@@ -102,6 +102,8 @@ internal sealed class RoundedButton : Button
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool ShowBorder { get; set; } = true;
 
+    protected override bool ShowFocusCues => false;
+
     public RoundedButton()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
@@ -173,32 +175,348 @@ internal sealed class RoundedButton : Button
     }
 }
 
-internal sealed class DarkComboBox : ComboBox
+internal sealed class DarkComboBox : Control
 {
-    public DarkComboBox()
+    private int _selectedIndex = -1;
+    private bool _hovered;
+    private bool _dropOpen;
+    private ToolStripDropDown? _dropDown;
+    private int _popupHoverIndex = -1;
+
+    public List<string> Items { get; } = [];
+
+    public event EventHandler? SelectedIndexChanged;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int SelectedIndex
     {
-        DropDownStyle = ComboBoxStyle.DropDownList;
-        DrawMode = DrawMode.OwnerDrawFixed;
-        FlatStyle = FlatStyle.Flat;
-        BackColor = Theme.BgInput;
-        ForeColor = Theme.TextPrimary;
-        Font = Theme.FontBody;
-        ItemHeight = 26;
+        get => _selectedIndex;
+        set
+        {
+            if (value < -1 || value >= Items.Count)
+                value = -1;
+            if (_selectedIndex == value) return;
+            _selectedIndex = value;
+            Invalidate();
+            SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
-    protected override void OnDrawItem(DrawItemEventArgs e)
+    public string? SelectedItem =>
+        _selectedIndex >= 0 && _selectedIndex < Items.Count ? Items[_selectedIndex] : null;
+
+    public DarkComboBox()
     {
-        if (e.Index < 0) return;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                 ControlStyles.Selectable, true);
+        Size = new Size(200, 32);
+        Font = Theme.FontBody;
+        ForeColor = Theme.TextPrimary;
+        Cursor = Cursors.Hand;
+    }
 
-        bool selected = (e.State & DrawItemState.Selected) != 0;
-        Color bg = selected ? Theme.BgInputHover : Theme.BgInput;
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        _hovered = true;
+        Invalidate();
+    }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _hovered = false;
+        Invalidate();
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button != MouseButtons.Left) return;
+        Focus();
+        if (_dropOpen)
+            _dropDown?.Close();
+        else
+            ShowPopup();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (Items.Count == 0) return;
+
+        if (e.KeyCode == Keys.Down)
+        {
+            SelectedIndex = Math.Min(Items.Count - 1, _selectedIndex + 1);
+            e.Handled = true;
+        }
+        else if (e.KeyCode == Keys.Up)
+        {
+            SelectedIndex = Math.Max(0, _selectedIndex - 1);
+            e.Handled = true;
+        }
+        else if (e.KeyCode is Keys.Space or Keys.Enter)
+        {
+            ShowPopup();
+            e.Handled = true;
+        }
+    }
+
+    private void ShowPopup()
+    {
+        if (Items.Count == 0) return;
+
+        int itemHeight = 30;
+        int visibleCount = Math.Min(Items.Count, 8);
+        int listHeight = visibleCount * itemHeight;
+
+        _popupHoverIndex = _selectedIndex;
+
+        var listBox = new ListBox
+        {
+            BorderStyle = BorderStyle.None,
+            BackColor = Theme.BgCardAlt,
+            ForeColor = Theme.TextPrimary,
+            Font = Font,
+            DrawMode = DrawMode.OwnerDrawFixed,
+            ItemHeight = itemHeight,
+            IntegralHeight = false,
+            Size = new Size(Math.Max(Width - 2, 120), listHeight),
+        };
+        Theme.EnableDarkScrollbars(listBox);
+
+        foreach (var item in Items)
+            listBox.Items.Add(item);
+
+        if (_selectedIndex >= 0 && _selectedIndex < listBox.Items.Count)
+            listBox.SelectedIndex = _selectedIndex;
+
+        listBox.DrawItem += (_, de) =>
+        {
+            if (de.Index < 0 || de.Index >= listBox.Items.Count) return;
+            bool isSelected = de.Index == _selectedIndex;
+            bool isHovered = de.Index == _popupHoverIndex;
+            Color bg = isHovered ? Theme.BgInputHover : (isSelected ? Theme.BgInput : Theme.BgCardAlt);
+
+            using var bgBrush = new SolidBrush(bg);
+            de.Graphics.FillRectangle(bgBrush, de.Bounds);
+
+            if (isSelected)
+            {
+                using var accent = new SolidBrush(Theme.RbCrimson);
+                de.Graphics.FillRectangle(accent, de.Bounds.X, de.Bounds.Y + 4, 3, de.Bounds.Height - 8);
+            }
+
+            string text = listBox.Items[de.Index]?.ToString() ?? "";
+            var textRect = new Rectangle(de.Bounds.X + 10, de.Bounds.Y, de.Bounds.Width - 18, de.Bounds.Height);
+            TextRenderer.DrawText(de.Graphics, text, Font, textRect, Theme.TextPrimary,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        };
+
+        listBox.MouseMove += (_, me) =>
+        {
+            int idx = listBox.IndexFromPoint(me.Location);
+            if (idx != _popupHoverIndex)
+            {
+                _popupHoverIndex = idx;
+                listBox.Invalidate();
+            }
+        };
+
+        listBox.MouseLeave += (_, _) =>
+        {
+            if (_popupHoverIndex != -1)
+            {
+                _popupHoverIndex = -1;
+                listBox.Invalidate();
+            }
+        };
+
+        listBox.MouseUp += (_, me) =>
+        {
+            int idx = listBox.IndexFromPoint(me.Location);
+            if (idx >= 0 && idx < Items.Count)
+            {
+                SelectedIndex = idx;
+                _dropDown?.Close();
+            }
+        };
+
+        var host = new ToolStripControlHost(listBox)
+        {
+            AutoSize = false,
+            Size = listBox.Size,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+
+        var dropDown = new ToolStripDropDown
+        {
+            AutoSize = false,
+            Size = new Size(listBox.Width + 2, listBox.Height + 2),
+            Margin = Padding.Empty,
+            Padding = new Padding(1),
+            BackColor = Theme.BorderControl,
+            DropShadowEnabled = true,
+        };
+        dropDown.Items.Add(host);
+        dropDown.Closed += (_, _) =>
+        {
+            _dropOpen = false;
+            _dropDown = null;
+            Invalidate();
+        };
+
+        _dropDown = dropDown;
+        _dropOpen = true;
+        Invalidate();
+        dropDown.Show(this, new Point(0, Height + 2));
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+        var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+        using var path = Theme.CreateRoundedRect(rect, 6);
+
+        Color bg = (_hovered || _dropOpen) ? Theme.BgInputHover : Theme.BgInput;
         using var bgBrush = new SolidBrush(bg);
+        g.FillPath(bgBrush, path);
+
+        Color borderColor = _dropOpen ? Theme.RbCyan : (_hovered ? Theme.BorderControl : Theme.BorderControl);
+        using var borderPen = new Pen(borderColor, 1f);
+        g.DrawPath(borderPen, path);
+
+        string displayText = SelectedItem ?? "";
+        var textRect = new Rectangle(10, 0, Math.Max(0, Width - 34), Height);
+        TextRenderer.DrawText(g, displayText, Font, textRect, Theme.TextPrimary,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+        // Draw crisp chevron arrow on the right
+        int cx = Width - 16;
+        int cy = Height / 2;
+        using var arrowPen = new Pen(Theme.TextSecondary, 1.6f)
+        {
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round,
+            LineJoin = LineJoin.Round,
+        };
+        if (_dropOpen)
+            g.DrawLines(arrowPen, [new Point(cx - 4, cy + 2), new Point(cx, cy - 2), new Point(cx + 4, cy + 2)]);
+        else
+            g.DrawLines(arrowPen, [new Point(cx - 4, cy - 2), new Point(cx, cy + 2), new Point(cx + 4, cy - 2)]);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _dropDown?.Dispose();
+        base.Dispose(disposing);
+    }
+}
+
+internal sealed class DarkListView : ListView
+{
+    public DarkListView()
+    {
+        DoubleBuffered = true;
+        OwnerDraw = true;
+        View = View.Details;
+        FullRowSelect = true;
+        GridLines = false;
+        BorderStyle = BorderStyle.None;
+        BackColor = Theme.BgCard;
+        ForeColor = Theme.TextPrimary;
+        Font = Theme.FontBody;
+        Theme.EnableDarkScrollbars(this);
+    }
+
+    protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
+    {
+        using var bgBrush = new SolidBrush(Theme.BgCardAlt);
         e.Graphics.FillRectangle(bgBrush, e.Bounds);
 
-        string text = Items[e.Index]?.ToString() ?? "";
-        var textRect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, e.Bounds.Width - 16, e.Bounds.Height);
-        TextRenderer.DrawText(e.Graphics, text, Font, textRect, Theme.TextPrimary,
+        using var borderPen = new Pen(Theme.BorderSubtle, 1f);
+        e.Graphics.DrawLine(borderPen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+        if (e.ColumnIndex < Columns.Count - 1)
+            e.Graphics.DrawLine(borderPen, e.Bounds.Right - 1, e.Bounds.Top + 5, e.Bounds.Right - 1, e.Bounds.Bottom - 6);
+
+        var textRect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 14), e.Bounds.Height);
+        TextRenderer.DrawText(e.Graphics, e.Header?.Text ?? "", Theme.FontSmallBold, textRect, Theme.TextSecondary,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+    }
+
+    protected override void OnDrawItem(DrawListViewItemEventArgs e)
+    {
+        // SubItems handle full row rendering
+    }
+
+    protected override void OnDrawSubItem(DrawListViewSubItemEventArgs e)
+    {
+        if (e.Item is null || e.SubItem is null) return;
+
+        bool selected = e.Item.Selected;
+        Color rowBg = selected
+            ? Theme.BgInputHover
+            : (e.ItemIndex % 2 == 1 ? Color.FromArgb(24, 29, 44) : Theme.BgCard);
+
+        using var bgBrush = new SolidBrush(rowBg);
+        e.Graphics.FillRectangle(bgBrush, e.Bounds);
+
+        using var rowLine = new Pen(Theme.BorderSubtle, 1f);
+        e.Graphics.DrawLine(rowLine, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+
+        int textLeft = e.Bounds.X + 8;
+
+        if (e.ColumnIndex == 0 && CheckBoxes)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            int boxSize = 15;
+            int boxX = e.Bounds.X + 8;
+            int boxY = e.Bounds.Y + (e.Bounds.Height - boxSize) / 2;
+            var boxRect = new Rectangle(boxX, boxY, boxSize, boxSize);
+            using var boxPath = Theme.CreateRoundedRect(boxRect, 4);
+
+            if (e.Item.Checked)
+            {
+                using var fill = new SolidBrush(Theme.RbCrimson);
+                e.Graphics.FillPath(fill, boxPath);
+                using var border = new Pen(Theme.RbCrimsonHover, 1f);
+                e.Graphics.DrawPath(border, boxPath);
+                using var checkPen = new Pen(Color.White, 1.8f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round,
+                    LineJoin = LineJoin.Round,
+                };
+                e.Graphics.DrawLines(checkPen,
+                [
+                    new Point(boxX + 3, boxY + 8),
+                    new Point(boxX + 6, boxY + 11),
+                    new Point(boxX + 12, boxY + 4),
+                ]);
+            }
+            else
+            {
+                using var fill = new SolidBrush(Theme.BgInput);
+                e.Graphics.FillPath(fill, boxPath);
+                using var border = new Pen(Theme.BorderControl, 1f);
+                e.Graphics.DrawPath(border, boxPath);
+            }
+
+            textLeft = boxX + boxSize + 9;
+        }
+
+        Color fg = e.ColumnIndex == 0
+            ? e.Item.ForeColor
+            : (selected ? Theme.TextPrimary : Theme.TextSecondary);
+
+        var textRect = new Rectangle(textLeft, e.Bounds.Y, Math.Max(0, e.Bounds.Right - textLeft - 6), e.Bounds.Height);
+        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, Font, textRect, fg,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 }
