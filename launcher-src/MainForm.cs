@@ -15,10 +15,20 @@ internal sealed class MainForm : Form
         ("3840 x 2160 (4K)", 3840, 2160, 3.0),
     ];
 
+    private static readonly (string Label, double Multiplier)[] BreakneckPresets =
+    [
+        ("1.0x (Default)", 1.0),
+        ("1.25x", 1.25),
+        ("1.50x", 1.5),
+        ("1.75x", 1.75),
+        ("2.0x", 2.0),
+    ];
+
     private enum NavPage
     {
         Home,
         Controls,
+        Cheats,
         Settings,
     }
 
@@ -35,6 +45,7 @@ internal sealed class MainForm : Form
     private Panel _contentHost = null!;
     private Panel _homePage = null!;
     private ControlsPage _controlsPage = null!;
+    private Panel _cheatsPage = null!;
     private Panel _settingsPage = null!;
 
     // Home / Game files controls
@@ -50,6 +61,16 @@ internal sealed class MainForm : Form
     private ToggleSwitch _tglFullscreen = null!;
     private ToggleSwitch _tglAchievements = null!;
     private ToggleSwitch _tglDebugHotkeys = null!;
+
+    // Cheats controls
+    private ToggleSwitch _tglCheatUnlockSongs = null!;
+    private ToggleSwitch _tglCheatUnlockVenues = null!;
+    private ToggleSwitch _tglCheatUnlockOutfits = null!;
+    private ToggleSwitch _tglCheatNoFail = null!;
+    private ToggleSwitch _tglCheatAutoplay = null!;
+    private DarkComboBox _cmbCheatBreakneck = null!;
+    private ToggleSwitch _tglCheatUnlimitedOverdrive = null!;
+    private ToggleSwitch _tglCheatPerformanceMode = null!;
 
     public MainForm()
     {
@@ -168,7 +189,7 @@ internal sealed class MainForm : Form
         var navPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Left,
-            Width = 360,
+            Width = 460,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Theme.BgSidebar,
@@ -177,6 +198,7 @@ internal sealed class MainForm : Form
 
         navPanel.Controls.Add(CreateNavTab("Play", NavPage.Home));
         navPanel.Controls.Add(CreateNavTab("Controls", NavPage.Controls));
+        navPanel.Controls.Add(CreateNavTab("Cheats", NavPage.Cheats));
         navPanel.Controls.Add(CreateNavTab("Settings", NavPage.Settings));
 
         _btnHeaderPlay = new RoundedButton
@@ -212,10 +234,12 @@ internal sealed class MainForm : Form
             SaveUiToConfig();
             UpdateSummary();
         };
+        _cheatsPage = BuildCheatsPage();
         _settingsPage = BuildSettingsPage();
 
         _contentHost.Controls.Add(_homePage);
         _contentHost.Controls.Add(_controlsPage);
+        _contentHost.Controls.Add(_cheatsPage);
         _contentHost.Controls.Add(_settingsPage);
 
         Controls.Add(_contentHost);
@@ -257,6 +281,7 @@ internal sealed class MainForm : Form
         _activePage = page;
         _homePage.Visible = page == NavPage.Home;
         _controlsPage.Visible = page == NavPage.Controls;
+        _cheatsPage.Visible = page == NavPage.Cheats;
         _settingsPage.Visible = page == NavPage.Settings;
 
         foreach (var kv in _navButtons)
@@ -544,6 +569,92 @@ internal sealed class MainForm : Form
         return page;
     }
 
+    private Panel BuildCheatsPage()
+    {
+        var page = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = Theme.BgWindow,
+            Padding = new Padding(36, 26, 36, 28),
+        };
+
+        var lblHeader = new Label
+        {
+            Text = "Cheats && Modifiers",
+            Font = Theme.FontSectionTitle,
+            ForeColor = Theme.TextPrimary,
+            Dock = DockStyle.Top,
+            Height = 34,
+        };
+
+        var lblSub = new Label
+        {
+            Text = "Recomp-level cheats saved to rockband1.toml (saving remains enabled).",
+            Font = Theme.FontBody,
+            ForeColor = Theme.TextSecondary,
+            Dock = DockStyle.Top,
+            Height = 32,
+        };
+
+        // Progression Unlocks card
+        var unlocksCard = CreateSectionCard("PROGRESSION UNLOCKS");
+        unlocksCard.Dock = DockStyle.Top;
+        unlocksCard.Height = 238;
+
+        _tglCheatUnlockSongs = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglCheatUnlockVenues = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglCheatUnlockOutfits = new ToggleSwitch { OnColor = Theme.RbCrimson };
+
+        AddCheatCardRow(unlocksCard, "Unlock all songs (Quickplay)",
+            "Makes every song playable in Quickplay without disabling game saves.",
+            _tglCheatUnlockSongs, 42);
+        AddCheatCardRow(unlocksCard, "Unlock all venues (Tour)",
+            "Unlocks all venue types across Solo Tour and Band World Tour.",
+            _tglCheatUnlockVenues, 104);
+        AddCheatCardRow(unlocksCard, "Unlock all outfits (Rock Shop)",
+            "Unlocks all clothing and accessories in the Rock Shop and Closet.",
+            _tglCheatUnlockOutfits, 166);
+
+        var spacer = new Panel { Dock = DockStyle.Top, Height = 16 };
+
+        // Gameplay Modifiers card
+        var gameplayCard = CreateSectionCard("GAMEPLAY MODIFIERS");
+        gameplayCard.Dock = DockStyle.Top;
+        gameplayCard.Height = 362;
+
+        _tglCheatNoFail = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglCheatAutoplay = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _cmbCheatBreakneck = new DarkComboBox { Width = 150 };
+        foreach (var preset in BreakneckPresets)
+            _cmbCheatBreakneck.Items.Add(preset.Label);
+        _tglCheatUnlimitedOverdrive = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglCheatPerformanceMode = new ToggleSwitch { OnColor = Theme.RbCrimson };
+
+        AddCheatCardRow(gameplayCard, "No Fail mode",
+            "Prevents failing a song even when the crowd meter drops to zero.",
+            _tglCheatNoFail, 42);
+        AddCheatCardRow(gameplayCard, "Autoplay (Bot)",
+            "Automatically hits all notes on guitar, bass, drums, and vocals.",
+            _tglCheatAutoplay, 104);
+        AddCheatCardRow(gameplayCard, "Breakneck speed",
+            "Multiplies note highway scroll speed (1.0x to 2.0x) for faster reading.",
+            _cmbCheatBreakneck, 166);
+        AddCheatCardRow(gameplayCard, "Unlimited Overdrive",
+            "Keeps Band Energy / Overdrive full at 100% at all times.",
+            _tglCheatUnlimitedOverdrive, 228);
+        AddCheatCardRow(gameplayCard, "Performance mode (Hide track & HUD)",
+            "Hides the note track and HUD during songs to show only the band.",
+            _tglCheatPerformanceMode, 290);
+
+        page.Controls.Add(gameplayCard);
+        page.Controls.Add(spacer);
+        page.Controls.Add(unlocksCard);
+        page.Controls.Add(lblSub);
+        page.Controls.Add(lblHeader);
+        return page;
+    }
+
     private static Panel CreateSectionCard(string title)
     {
         var card = new Panel
@@ -584,6 +695,35 @@ internal sealed class MainForm : Form
         host.Resize += (_, _) => control.Location = new Point(host.Width - control.Width - 18, y);
 
         host.Controls.Add(lbl);
+        host.Controls.Add(control);
+    }
+
+    private static void AddCheatCardRow(Panel host, string title, string description, Control control, int y)
+    {
+        var lblTitle = new Label
+        {
+            Text = title,
+            Font = Theme.FontBodyBold,
+            ForeColor = Theme.TextPrimary,
+            AutoSize = true,
+            UseMnemonic = false,
+            Location = new Point(16, y),
+        };
+        var lblDesc = new Label
+        {
+            Text = description,
+            Font = Theme.FontSmall,
+            ForeColor = Theme.TextSecondary,
+            AutoSize = true,
+            UseMnemonic = false,
+            Location = new Point(16, y + 21),
+        };
+        control.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        control.Location = new Point(host.Width - control.Width - 18, y + 6);
+        host.Resize += (_, _) => control.Location = new Point(host.Width - control.Width - 18, y + 6);
+
+        host.Controls.Add(lblTitle);
+        host.Controls.Add(lblDesc);
         host.Controls.Add(control);
     }
 
@@ -662,6 +802,17 @@ internal sealed class MainForm : Form
         _tglAchievements.Checked = _config.GetBool("achievement_popups", false);
         _tglDebugHotkeys.Checked = _config.GetBool("debug_hotkeys", true);
 
+        _tglCheatUnlockSongs.Checked = _config.GetBool("cheat_unlock_all_songs", false);
+        _tglCheatUnlockVenues.Checked = _config.GetBool("cheat_unlock_all_venues", false);
+        _tglCheatUnlockOutfits.Checked = _config.GetBool("cheat_unlock_all_outfits", false);
+        _tglCheatNoFail.Checked = _config.GetBool("cheat_no_fail", false);
+        _tglCheatAutoplay.Checked = _config.GetBool("cheat_autoplay", false);
+        double breakneck = _config.GetDouble("cheat_breakneck_speed", 1.0);
+        int breakneckIdx = Array.FindIndex(BreakneckPresets, p => Math.Abs(p.Multiplier - breakneck) < 0.01);
+        _cmbCheatBreakneck.SelectedIndex = breakneckIdx >= 0 ? breakneckIdx : 0;
+        _tglCheatUnlimitedOverdrive.Checked = _config.GetBool("cheat_unlimited_overdrive", false);
+        _tglCheatPerformanceMode.Checked = _config.GetBool("cheat_performance_mode", false);
+
         _controlsPage.LoadFromConfig(_config);
     }
 
@@ -685,6 +836,19 @@ internal sealed class MainForm : Form
         _config.SetBool("fullscreen", _tglFullscreen.Checked);
         _config.SetBool("achievement_popups", _tglAchievements.Checked);
         _config.SetBool("debug_hotkeys", _tglDebugHotkeys.Checked);
+
+        _config.SetBool("cheat_unlock_all_songs", _tglCheatUnlockSongs.Checked);
+        _config.SetBool("cheat_unlock_all_venues", _tglCheatUnlockVenues.Checked);
+        _config.SetBool("cheat_unlock_all_outfits", _tglCheatUnlockOutfits.Checked);
+        _config.SetBool("cheat_no_fail", _tglCheatNoFail.Checked);
+        _config.SetBool("cheat_autoplay", _tglCheatAutoplay.Checked);
+        int breakneckIdx = _cmbCheatBreakneck.SelectedIndex;
+        double breakneckMult = breakneckIdx >= 0 && breakneckIdx < BreakneckPresets.Length
+            ? BreakneckPresets[breakneckIdx].Multiplier
+            : 1.0;
+        _config.SetDouble("cheat_breakneck_speed", breakneckMult);
+        _config.SetBool("cheat_unlimited_overdrive", _tglCheatUnlimitedOverdrive.Checked);
+        _config.SetBool("cheat_performance_mode", _tglCheatPerformanceMode.Checked);
 
         _controlsPage.SaveToConfig(_config);
         _config.Save(_tomlPath);

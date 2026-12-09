@@ -65,6 +65,18 @@ internal sealed class TomlConfig
         return defaultValue;
     }
 
+    public double GetDouble(string key, double defaultValue = 0.0)
+    {
+        var raw = GetRawValue(key);
+        if (raw is null)
+            return defaultValue;
+
+        if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
+            return result;
+
+        return defaultValue;
+    }
+
     public void SetString(string key, string value)
     {
         var escaped = value.Replace("\\", "/").Replace("\"", "\\\"");

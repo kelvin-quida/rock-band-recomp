@@ -1,3 +1,31 @@
+# Rock Band Recomp v0.5.0
+
+## Changes
+- **New Cheats Tab in `RockBandLauncher.exe` & Recomp Cheat Hooks (`src/cheats.cpp`)**:
+  - **Progression Unlocks** (saving remains enabled, unlike the original title-screen cheat code):
+    - **Unlock all songs (Quickplay)** (`cheat_unlock_all_songs`): hooks `SongMgr::IsSongUnlocked` so all songs are playable in Quickplay without disabling game saves.
+    - **Unlock all venues (Tour)** (`cheat_unlock_all_venues`): hooks `IsVenueTypeUnlocked` to unlock all venue types across Solo Tour and Band World Tour.
+    - **Unlock all outfits (Rock Shop)** (`cheat_unlock_all_outfits`): hooks `TourChar::HasOutfit` to unlock all clothing and accessories in the Rock Shop and Closet.
+  - **Gameplay Modifiers**:
+    - **No Fail mode** (`cheat_no_fail`): hooks `Player::Lose` so songs cannot be failed when the crowd meter empties.
+    - **Autoplay (Bot)** (`cheat_autoplay`): hooks `GemPlayer` and `VocalPlayer` autoplay/poll paths to automatically play all notes.
+    - **Breakneck speed** (`cheat_breakneck_speed`): selectable speed multiplier (`1.0x`, `1.25x`, `1.50x`, `1.75x`, `2.0x`) hooking `TrackDir::SyncProperty` (`y_per_second`) for guitar/bass/drums and `SongScrollSpeed` for vocals.
+    - **Unlimited Overdrive** (`cheat_unlimited_overdrive`): hooks `Band::SetBandEnergy` to keep Band Energy / Overdrive at 100%.
+    - **Performance mode (Hide track & HUD)** (`cheat_performance_mode`): hooks `TrackPanelDir::Draw` to hide the note track and HUD during songs.
+
+## Included files
+- `rockband1.exe`
+- `rb1-input.dll`, `rexgpu-xenos.dll`, `rexruntime.dll`
+- `amd_fidelityfx_vk.dll`, `nvngx_dlss.dll`
+- `RockBandLauncher.exe` + runtime files
+- `recomplauncher.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+
+## Notes
+- Requires .NET 10 runtime installed (launcher is framework-dependent).
+- Internal resolution scaling (`native_x_renderer_resolution_scale`) applies to the **Vulkan - NativeXRenderer (Recommended)** backend.
+
+---
+
 # Rock Band Recomp v0.4.1
 
 ## Changes

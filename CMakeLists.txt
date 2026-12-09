@@ -27,6 +27,7 @@ add_executable(rockband1 WIN32
     src/precise_sleep.cpp
     src/gpu_wait.cpp
     src/native_x_renderer_rb1.cpp
+    src/cheats.cpp
 )
 rexglue_setup_target(rockband1 GPU_PLUGINS xenos)
 
