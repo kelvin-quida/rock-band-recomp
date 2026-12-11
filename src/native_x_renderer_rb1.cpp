@@ -3,8 +3,51 @@
 #include "native_x_renderer_rb1.h"
 
 #include <native_x_renderer/hooks.h>
+#include <rex/hook.h>
 
 #include <cstdint>
+#include <cstring>
+#include <intrin.h>
+
+extern "C" {
+void __imp__sub_8246BEA8(PPCContext& __restrict ctx, uint8_t* base);
+void __imp__sub_82531D28(PPCContext& __restrict ctx, uint8_t* base);
+}
+
+// Harmonix's Milo engine clears the post-process RT (sub_8246D688) and the
+// BeginTiling backbuffer (sub_8246DAB0 -> sub_8246BEA8) to a dark-blue debug
+// sentinel color (0.0, 0.0, 0.3, 1.0 / 0xFF00004C) right before drawing opaque
+// fullscreen quads. When async shader/pipeline compilation skips a fullscreen
+// draw on startup or first encounter, that blue clear color flashes on screen.
+// Replace those sentinel clears with opaque black so skipped draws never flash blue.
+REX_HOOK_RAW(sub_8246BEA8) {
+  if (ctx.r4.u32 != 0) {
+    uint32_t r_be = 0, g_be = 0, b_be = 0;
+    std::memcpy(&r_be, base + ctx.r4.u32 + 0, 4);
+    std::memcpy(&g_be, base + ctx.r4.u32 + 4, 4);
+    std::memcpy(&b_be, base + ctx.r4.u32 + 8, 4);
+    uint32_t r_u = _byteswap_ulong(r_be);
+    uint32_t g_u = _byteswap_ulong(g_be);
+    uint32_t b_u = _byteswap_ulong(b_be);
+    float r = 0.0f, g = 0.0f, b = 0.0f;
+    std::memcpy(&r, &r_u, 4);
+    std::memcpy(&g, &g_u, 4);
+    std::memcpy(&b, &b_u, 4);
+    if (r == 0.0f && g == 0.0f && b > 0.25f && b < 0.35f) {
+      const uint32_t zero = 0;
+      std::memcpy(base + ctx.r4.u32 + 8, &zero, 4);
+    }
+  }
+  __imp__sub_8246BEA8(ctx, base);
+}
+
+REX_HOOK_RAW(sub_82531D28) {
+  if (ctx.lr == 0x8246D894u && (ctx.r7.u32 & 0x00FFFF00u) == 0u &&
+      (ctx.r7.u32 & 0xFFu) != 0u) {
+    ctx.r7.u64 = ctx.r7.u32 & 0xFF000000u;
+  }
+  __imp__sub_82531D28(ctx, base);
+}
 
 // Draws
 NATIVE_X_RENDERER_HOOK(82532BF8, DrawIndexedVertices)

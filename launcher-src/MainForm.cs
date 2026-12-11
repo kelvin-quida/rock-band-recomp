@@ -15,6 +15,15 @@ internal sealed class MainForm : Form
         ("3840 x 2160 (4K)", 3840, 2160, 3.0),
     ];
 
+    private static readonly (string Label, double Hz)[] RefreshRatePresets =
+    [
+        ("60 FPS (Default)", 60.0),
+        ("120 FPS", 120.0),
+        ("144 FPS", 144.0),
+        ("165 FPS", 165.0),
+        ("240 FPS", 240.0),
+    ];
+
     private static readonly (string Label, double Multiplier)[] BreakneckPresets =
     [
         ("1.0x (Default)", 1.0),
@@ -66,10 +75,13 @@ internal sealed class MainForm : Form
     // Settings controls
     private DarkComboBox _cmbRenderer = null!;
     private DarkComboBox _cmbResolution = null!;
+    private DarkComboBox _cmbRefreshRate = null!;
+    private ToggleSwitch _tglVsync = null!;
     private ToggleSwitch _tglFullscreen = null!;
     private ToggleSwitch _tglSkipIntro = null!;
     private ToggleSwitch _tglAchievements = null!;
     private ToggleSwitch _tglDebugHotkeys = null!;
+    private double? _customRefreshRate;
 
     // Cheats controls
     private ToggleSwitch _tglCheatUnlockSongs = null!;
@@ -484,7 +496,7 @@ internal sealed class MainForm : Form
         // Video card
         var videoCard = CreateSectionCard("VIDEO & DISPLAY");
         videoCard.Dock = DockStyle.Top;
-        videoCard.Height = 210;
+        videoCard.Height = 314;
         videoCard.Margin = new Padding(0, 10, 0, 14);
 
         var videoInner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 40, 16, 10) };
@@ -498,12 +510,22 @@ internal sealed class MainForm : Form
             _cmbResolution.Items.Add(preset.Label);
         _cmbResolution.SelectedIndexChanged += (_, _) => UpdateSummary();
 
+        _cmbRefreshRate = new DarkComboBox { Width = 280 };
+        foreach (var preset in RefreshRatePresets)
+            _cmbRefreshRate.Items.Add(preset.Label);
+        _cmbRefreshRate.SelectedIndexChanged += (_, _) => UpdateSummary();
+
+        _tglVsync = new ToggleSwitch { OnColor = Theme.RbCrimson };
+        _tglVsync.CheckedChanged += (_, _) => UpdateSummary();
+
         _tglFullscreen = new ToggleSwitch { OnColor = Theme.RbCrimson };
         _tglFullscreen.CheckedChanged += (_, _) => UpdateSummary();
 
         AddSettingsCardRow(videoInner, "Graphics Renderer", _cmbRenderer, 40);
         AddSettingsCardRow(videoInner, "Window Resolution", _cmbResolution, 92);
-        AddSettingsCardRow(videoInner, "Fullscreen Mode", _tglFullscreen, 144);
+        AddSettingsCardRow(videoInner, "Frame Rate", _cmbRefreshRate, 144);
+        AddSettingsCardRow(videoInner, "V-Sync (Display Sync)", _tglVsync, 196);
+        AddSettingsCardRow(videoInner, "Fullscreen Mode", _tglFullscreen, 248);
         videoCard.Controls.Add(videoInner);
 
         // Gameplay & Diagnostics card
@@ -1126,6 +1148,24 @@ internal sealed class MainForm : Form
             _cmbResolution.SelectedIndex = _cmbResolution.Items.Count - 1;
         }
 
+        double refreshRate = _config.GetDouble("video_mode_refresh_rate", 60.0);
+        int rateIdx = Array.FindIndex(RefreshRatePresets, p => Math.Abs(p.Hz - refreshRate) < 0.5);
+        if (rateIdx >= 0)
+        {
+            _customRefreshRate = null;
+            _cmbRefreshRate.SelectedIndex = rateIdx;
+        }
+        else
+        {
+            _customRefreshRate = Math.Clamp(refreshRate, 24.0, 1000.0);
+            _cmbRefreshRate.Items.Add($"{_customRefreshRate.Value:0.#} FPS (Custom)");
+            _cmbRefreshRate.SelectedIndex = _cmbRefreshRate.Items.Count - 1;
+        }
+
+        string presentMode = _config.GetString("native_x_renderer_present_mode", "").Trim().ToLowerInvariant();
+        bool guestVsync = _config.GetBool("vsync", true);
+        _tglVsync.Checked = guestVsync && presentMode != "immediate";
+
         _tglFullscreen.Checked = _config.GetBool("fullscreen", false);
         _tglSkipIntro.Checked = _config.GetBool("skip_intro", false);
         _tglAchievements.Checked = _config.GetBool("achievement_popups", false);
@@ -1162,6 +1202,23 @@ internal sealed class MainForm : Form
             _config.SetDouble("native_x_renderer_resolution_scale", preset.RenderScale);
         }
 
+        double refreshRate = 60.0;
+        if (_cmbRefreshRate.SelectedIndex >= 0 && _cmbRefreshRate.SelectedIndex < RefreshRatePresets.Length)
+        {
+            refreshRate = RefreshRatePresets[_cmbRefreshRate.SelectedIndex].Hz;
+        }
+        else if (_customRefreshRate.HasValue)
+        {
+            refreshRate = _customRefreshRate.Value;
+        }
+        _config.SetDouble("video_mode_refresh_rate", refreshRate);
+        _config.SetBool("vsync", true);
+        _config.SetBool("vblank_follows_display", _tglVsync.Checked);
+        _config.SetInt("vblank_timer_spin_us", refreshRate > 60.0 || !_tglVsync.Checked ? 700 : 0);
+        _config.SetBool("native_x_renderer_record_thread", refreshRate > 60.0);
+        _config.SetString("native_x_renderer_present_mode", _tglVsync.Checked ? "vsync" : "immediate");
+        _config.SetString("native_x_renderer_window_present_mode", _tglVsync.Checked ? "mailbox" : "immediate");
+
         _config.SetBool("fullscreen", _tglFullscreen.Checked);
         _config.SetBool("skip_intro", _tglSkipIntro.Checked);
         _config.SetBool("achievement_popups", _tglAchievements.Checked);
@@ -1192,8 +1249,11 @@ internal sealed class MainForm : Form
         string input = _controlsPage.GetActiveSummary();
         string renderer = _cmbRenderer.SelectedIndex == 0 ? "Vulkan" : "D3D12";
         string res = _cmbResolution.SelectedItem?.ToString() ?? "1280 x 720";
+        string fps = _cmbRefreshRate.SelectedIndex >= 0 && _cmbRefreshRate.SelectedIndex < RefreshRatePresets.Length
+            ? $"{RefreshRatePresets[_cmbRefreshRate.SelectedIndex].Hz:0} FPS"
+            : _customRefreshRate.HasValue ? $"{_customRefreshRate.Value:0.#} FPS" : "60 FPS";
         string mode = _tglFullscreen.Checked ? "Fullscreen" : "Windowed";
-        _lblSummary.Text = $"{input}  ·  {renderer} · {res} · {mode}";
+        _lblSummary.Text = $"{input}  ·  {renderer} · {res} · {fps} · {mode}";
     }
 
     private void BrowseGameFolder()

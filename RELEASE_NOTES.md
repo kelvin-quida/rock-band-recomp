@@ -1,3 +1,37 @@
+# Rock Band Recomp v0.7.0
+
+## High Frame Rate Support (60–240 FPS) & V-Sync Controls
+- **Frame Rate Presets in Launcher & Recomp Launcher (`launcher-src/MainForm.cs`, `recomplauncher.json`)**:
+  - Added a **Frame Rate** selector under **Settings → Video & Display** (and in `recomplauncher.json`) with presets for **60 FPS (Default)**, **120 FPS**, **144 FPS**, **165 FPS**, and **240 FPS**, while preserving any custom `video_mode_refresh_rate` (`24`–`1000` FPS) set in `rockband1.toml`.
+  - Automatically enables multi-threaded Vulkan command recording (`native_x_renderer_record_thread = true`) and high-precision vblank spin timing (`vblank_timer_spin_us = 700`) for frame rates above 60 FPS (or when V-Sync is disabled).
+  - Updated the **Play** tab status summary to display the active target frame rate alongside input, renderer, resolution, and display mode.
+- **V-Sync (Display Sync) Toggle (`launcher-src/MainForm.cs`, `recomplauncher.json`)**:
+  - Added a **V-Sync (Display Sync)** switch supporting VRR/FreeSync/G-Sync (`vblank_follows_display = true`, `vsync` / `mailbox` present modes when enabled; `immediate` present mode when disabled for lowest latency or frame rates above your display's refresh rate).
+
+## Startup Blue Flash Fix (Vulkan / NativeXRenderer)
+- **Eliminated Milo Engine Debug Blue Clear Flashes (`src/native_x_renderer_rb1.cpp`)**:
+  - Hooked Harmonix Milo engine clear paths (`sub_8246BEA8`, `sub_82531D28`) to replace the dark-blue debug sentinel clear color (`0.0, 0.0, 0.3, 1.0` / `0xFF00004C`) with opaque black so fullscreen draws skipped during async shader/pipeline compilation never flash blue.
+- **Synchronous Startup Pipeline Wait (`native_x_renderer/src/renderer.cpp`)**:
+  - Updated `NativeXRenderer` (`ExecuteDraw`) to wait for pipelines during the first 10 presented startup frames (`g_frames_presented < 10`) when `native_x_renderer_wait_offscreen_pipelines` is enabled, preventing initial fullscreen draws from being skipped at launch.
+
+## Forked Submodules & Build Simplification
+- **Dedicated Fork Submodules (`.gitmodules`, `thirdparty/rexglue-sdk`, `native_x_renderer`)**:
+  - Switched `rexglue-sdk` and `NativeXRenderer` to dedicated `kelvin-quida` fork submodules on the `rockband-recomp` branch.
+  - Removed legacy `sdk-patches/`, `nxr-patches/`, and `Build-Sdk.ps1` now that all patches live directly in the forks, and updated build documentation (`README.md`, `THIRD_PARTY_NOTICES.md`, `docs/architecture.md`, `docs/pipeline.md`).
+
+## Included files
+- `rockband1.exe`
+- `rb1-input.dll`, `rexgpu-xenos.dll`, `rexruntime.dll`
+- `amd_fidelityfx_vk.dll`, `nvngx_dlss.dll`
+- `RockBandLauncher.exe` + runtime files
+- `recomplauncher.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+
+## Notes
+- Requires .NET 10 runtime installed (launcher is framework-dependent).
+- Internal resolution scaling (`native_x_renderer_resolution_scale`) and multi-threaded recording (`native_x_renderer_record_thread`) apply to the **Vulkan - NativeXRenderer (Recommended)** backend.
+
+---
+
 # Rock Band Recomp v0.6.0
 
 ## Changes

@@ -40,6 +40,13 @@
         "log_flush_interval": "1",
         "window_width": "1280",
         "window_height": "720",
+        "video_mode_refresh_rate": "60.0",
+        "vsync": "true",
+        "vblank_follows_display": "true",
+        "vblank_timer_spin_us": "0",
+        "native_x_renderer_record_thread": "false",
+        "native_x_renderer_present_mode": "\"vsync\"",
+        "native_x_renderer_window_present_mode": "\"mailbox\"",
         "fullscreen": "false",
         "mnk_mode": "true",
         "async_shader_compilation": "true",
@@ -114,6 +121,31 @@
         { "label": "3840x2160 (4K)", "set": { "window_width": "3840", "window_height": "2160", "native_x_renderer_resolution_scale": "3.0" } }
       ],
       "defaults": { "window_width": "1280", "window_height": "720", "native_x_renderer_resolution_scale": "1.0" }
+    },
+    {
+      "id": "refresh_rate",
+      "label": "Frame Rate",
+      "group": "Video",
+      "help": "Target frame rate (emulated guest refresh rate). Higher rates enable multi-threaded Vulkan command recording.",
+      "choices": [
+        { "label": "60 FPS (Default)", "set": { "video_mode_refresh_rate": "60.0", "vsync": "true", "vblank_timer_spin_us": "0", "native_x_renderer_record_thread": "false" } },
+        { "label": "120 FPS", "set": { "video_mode_refresh_rate": "120.0", "vsync": "true", "vblank_timer_spin_us": "700", "native_x_renderer_record_thread": "true" } },
+        { "label": "144 FPS", "set": { "video_mode_refresh_rate": "144.0", "vsync": "true", "vblank_timer_spin_us": "700", "native_x_renderer_record_thread": "true" } },
+        { "label": "165 FPS", "set": { "video_mode_refresh_rate": "165.0", "vsync": "true", "vblank_timer_spin_us": "700", "native_x_renderer_record_thread": "true" } },
+        { "label": "240 FPS", "set": { "video_mode_refresh_rate": "240.0", "vsync": "true", "vblank_timer_spin_us": "700", "native_x_renderer_record_thread": "true" } }
+      ],
+      "defaults": { "video_mode_refresh_rate": "60.0", "vsync": "true", "vblank_timer_spin_us": "0", "native_x_renderer_record_thread": "false" }
+    },
+    {
+      "id": "vsync_mode",
+      "label": "V-Sync (Display Sync)",
+      "group": "Video",
+      "help": "Synchronize frames with your monitor's refresh rate (supports VRR/FreeSync/G-Sync). Turn off for lowest latency or rates above your display's Hz.",
+      "choices": [
+        { "label": "On", "set": { "vblank_follows_display": "true", "native_x_renderer_present_mode": "\"vsync\"", "native_x_renderer_window_present_mode": "\"mailbox\"" } },
+        { "label": "Off", "set": { "vblank_follows_display": "false", "native_x_renderer_present_mode": "\"immediate\"", "native_x_renderer_window_present_mode": "\"immediate\"" } }
+      ],
+      "defaults": { "vblank_follows_display": "true", "native_x_renderer_present_mode": "\"vsync\"", "native_x_renderer_window_present_mode": "\"mailbox\"" }
     },
     {
       "id": "async_shader_compilation",
