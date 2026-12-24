@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(rockband1 VERSION 0.7.1 LANGUAGES CXX)
+project(rockband1 VERSION 0.8.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,11 +19,13 @@ include(generated/rexglue.cmake)
 
 add_executable(rockband1 WIN32
     src/main.cpp
+    src/diagnostics.cpp
     src/math_compat.cpp
     src/guitar_input.cpp
     src/input_lock.cpp
     src/physical_input.cpp
     src/network_compat.cpp
+    src/audio_sync.cpp
     src/precise_sleep.cpp
     src/gpu_wait.cpp
     src/native_x_renderer_rb1.cpp
@@ -49,6 +51,11 @@ target_include_directories(rockband1 PRIVATE "${REXSDK_DIR}/thirdparty/imgui")
 add_library(rb1-input SHARED src/controller_bridge.cpp)
 target_link_libraries(rb1-input PRIVATE SDL3::SDL3-static)
 target_compile_definitions(rb1-input PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(rockband1 PRIVATE rb1-input)
+target_link_libraries(rockband1 PRIVATE rb1-input dxgi psapi)
 
 target_link_options(rockband1 PRIVATE /DEBUG /OPT:REF /OPT:ICF)
+
+# Optional packet replay regression test. Run with "stress" for the full queue.
+add_executable(rb1-register-test EXCLUDE_FROM_ALL tests/register_record.cpp)
+target_link_libraries(rb1-register-test PRIVATE native_x_renderer native_x_renderer_sdk)
+target_compile_definitions(rb1-register-test PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

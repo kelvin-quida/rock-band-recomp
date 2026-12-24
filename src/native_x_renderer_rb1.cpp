@@ -1,6 +1,7 @@
 // Rock Band (45410829, XDK 2.0.6274) - NativeXRenderer D3D entry points and device/object layouts.
 
 #include "native_x_renderer_rb1.h"
+#include "diagnostics.h"
 
 #include <native_x_renderer/hooks.h>
 #include <rex/hook.h>
@@ -63,8 +64,23 @@ NATIVE_X_RENDERER_HOOK(8252C238, SetDepthStencilSurface)
 NATIVE_X_RENDERER_HOOK(82531C00, Clear)
 NATIVE_X_RENDERER_HOOK(82531570, ClearF)
 NATIVE_X_RENDERER_HOOK(8252CBE8, Resolve)
-NATIVE_X_RENDERER_HOOK(8253AF90, BeginTiling)
-NATIVE_X_RENDERER_HOOK(8253B428, EndTiling)
+// Keep the renderer's Enter/original/Leave ordering. Only trace frame boundaries.
+#define RB1_FRAME_HOOK(address, call)                                          \
+  REX_EXTERN(__imp__sub_##address);                                           \
+  REX_HOOK_RAW(sub_##address) {                                               \
+    using namespace rb1::diag;                                                \
+    Record(Op::call, ctx.r4.u32);                                             \
+    if (native_x_renderer::detail::g_hooks_active) {                           \
+      native_x_renderer::detail::Enter(native_x_renderer::Call::k##call, ctx, base); \
+      __imp__sub_##address(ctx, base);                                         \
+      native_x_renderer::detail::Leave(native_x_renderer::Call::k##call, ctx, base); \
+    } else {                                                                  \
+      __imp__sub_##address(ctx, base);                                         \
+    }                                                                         \
+    if constexpr (Op::call == Op::Present) Record(Op::Presented, 0);           \
+  }
+RB1_FRAME_HOOK(8253AF90, BeginTiling)
+RB1_FRAME_HOOK(8253B428, EndTiling)
 NATIVE_X_RENDERER_HOOK(8253AE20, SetPredication)
 NATIVE_X_RENDERER_HOOK(8252BD98, SetViewport)
 NATIVE_X_RENDERER_HOOK(8252B560, SetScissorRect)
@@ -93,7 +109,8 @@ NATIVE_X_RENDERER_HOOK(8253CA28, NewSegment)
 NATIVE_X_RENDERER_HOOK(825354E8, SetShaderGPRAllocation)
 NATIVE_X_RENDERER_HOOK(82526688, QueryIssue)
 NATIVE_X_RENDERER_HOOK(82526870, QueryGetData)
-NATIVE_X_RENDERER_HOOK(8253A888, Present)
+RB1_FRAME_HOOK(8253A888, Present)
+#undef RB1_FRAME_HOOK
 
 namespace rb1 {
 

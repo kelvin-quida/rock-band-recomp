@@ -39,6 +39,7 @@ internal sealed class MainForm : Form
         Controls,
         Dlc,
         Cheats,
+        Trophies,
         Settings,
     }
 
@@ -58,6 +59,7 @@ internal sealed class MainForm : Form
     private ControlsPage _controlsPage = null!;
     private Panel _dlcPage = null!;
     private Panel _cheatsPage = null!;
+    private TrophiesPage _trophiesPage = null!;
     private Panel _settingsPage = null!;
 
     // DLC controls
@@ -224,6 +226,7 @@ internal sealed class MainForm : Form
         navPanel.Controls.Add(CreateNavTab("Controls", NavPage.Controls));
         navPanel.Controls.Add(CreateNavTab("DLCs", NavPage.Dlc));
         navPanel.Controls.Add(CreateNavTab("Cheats", NavPage.Cheats));
+        navPanel.Controls.Add(CreateNavTab("Trophies", NavPage.Trophies));
         navPanel.Controls.Add(CreateNavTab("Settings", NavPage.Settings));
 
         _btnHeaderPlay = new RoundedButton
@@ -261,12 +264,17 @@ internal sealed class MainForm : Form
         };
         _dlcPage = BuildDlcPage();
         _cheatsPage = BuildCheatsPage();
+        _trophiesPage = new TrophiesPage(_gameDir, _exePath, _config, () => _txtGameRoot.Text.Trim())
+        {
+            Visible = false,
+        };
         _settingsPage = BuildSettingsPage();
 
         _contentHost.Controls.Add(_homePage);
         _contentHost.Controls.Add(_controlsPage);
         _contentHost.Controls.Add(_dlcPage);
         _contentHost.Controls.Add(_cheatsPage);
+        _contentHost.Controls.Add(_trophiesPage);
         _contentHost.Controls.Add(_settingsPage);
 
         Controls.Add(_contentHost);
@@ -278,7 +286,7 @@ internal sealed class MainForm : Form
         var btn = new Button
         {
             Text = text,
-            Width = 100,
+            Width = 84,
             Height = 55,
             FlatStyle = FlatStyle.Flat,
             BackColor = Theme.BgSidebar,
@@ -310,6 +318,7 @@ internal sealed class MainForm : Form
         _controlsPage.Visible = page == NavPage.Controls;
         _dlcPage.Visible = page == NavPage.Dlc;
         _cheatsPage.Visible = page == NavPage.Cheats;
+        _trophiesPage.Visible = page == NavPage.Trophies;
         _settingsPage.Visible = page == NavPage.Settings;
 
         foreach (var kv in _navButtons)
@@ -755,12 +764,19 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             CheckBoxes = true,
             HeaderStyle = ColumnHeaderStyle.Nonclickable,
+            ShowItemToolTips = true,
         };
         _dlcListView.Columns.Add("Pack Name", 240);
-        _dlcListView.Columns.Add("Format", 64);
+        _dlcListView.Columns.Add("Format", 80);
         _dlcListView.Columns.Add("Content Type", 150);
         _dlcListView.Columns.Add("Size", 84);
         _dlcListView.Columns.Add("File Path", 420);
+        _dlcListView.ClientSizeChanged += (_, _) => FitDlcPathColumn();
+        _dlcListView.ColumnWidthChanged += (_, e) =>
+        {
+            if (e.ColumnIndex < _dlcListView.Columns.Count - 1)
+                FitDlcPathColumn();
+        };
         _dlcListView.ItemChecked += (_, e) =>
         {
             if (_suppressDlcItemCheck) return;
@@ -815,6 +831,7 @@ internal sealed class MainForm : Form
                 Checked = pkg.Enabled,
                 Tag = pkg,
                 ForeColor = pkg.Exists ? Theme.TextPrimary : Theme.StatusRed,
+                ToolTipText = pkg.FilePath,
             };
             item.SubItems.Add(pkg.PackageType);
             item.SubItems.Add(pkg.ContentTypeLabel);
@@ -825,7 +842,17 @@ internal sealed class MainForm : Form
 
         _dlcListView.EndUpdate();
         _suppressDlcItemCheck = false;
+        FitDlcPathColumn();
         UpdateDlcStatusLabels();
+    }
+
+    private void FitDlcPathColumn()
+    {
+        var pathColumn = _dlcListView.Columns[^1];
+        int otherColumnsWidth = _dlcListView.Columns.Cast<ColumnHeader>().Sum(column => column.Width) - pathColumn.Width;
+        int width = Math.Max(160, _dlcListView.ClientSize.Width - otherColumnsWidth);
+        if (pathColumn.Width != width)
+            pathColumn.Width = width;
     }
 
     private void UpdateDlcStatusLabels()

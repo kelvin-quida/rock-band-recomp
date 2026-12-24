@@ -10,10 +10,13 @@ $ErrorActionPreference = "Stop"
 if (-not (Test-Path "$BuildDir\rockband1.exe")) {
     throw "rockband1.exe not found in '$BuildDir'. Build the project in Release mode first."
 }
+if (-not (Test-Path "$BuildDir\RockBandLauncher.exe")) {
+    throw "RockBandLauncher.exe not found in '$BuildDir'. Build the launcher first."
+}
 if (-not (Test-Path "recomplauncher.json")) {
     throw "recomplauncher.json not found in repository root."
 }
-foreach ($document in @("README_RELEASE.md", "RELEASE_NOTES.md")) {
+foreach ($document in @("README_RELEASE.md", "RELEASE_NOTES.md", "docs/diagnostics.md")) {
     if (-not (Test-Path -LiteralPath $document -PathType Leaf)) {
         throw "Required release document not found at '$document'."
     }
@@ -53,6 +56,8 @@ foreach ($file in $runtimeFiles) {
 
 Copy-Item -LiteralPath "README_RELEASE.md" -Destination (Join-Path $staging "README.md")
 Copy-Item -LiteralPath "RELEASE_NOTES.md" -Destination $staging
+New-Item -ItemType Directory -Path (Join-Path $staging "docs") | Out-Null
+Copy-Item -LiteralPath "docs/diagnostics.md" -Destination (Join-Path $staging "docs")
 Compress-Archive -Path "$staging\*" -DestinationPath $zipPath -Force
 Remove-Item $staging -Recurse -Force
 

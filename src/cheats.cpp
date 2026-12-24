@@ -7,6 +7,7 @@
 #endif
 #include <windows.h>
 #include <bcrypt.h>
+#include "diagnostics.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -634,7 +635,12 @@ void TryTrackOpenedFile(uint32_t handle_out_addr, uint8_t* base,
     return;
   }
 
-  if (!EndsWithCaseInsensitive(path, ".mogg")) return;
+  if (!EndsWithCaseInsensitive(path, ".mogg")) {
+    if (EndsWithCaseInsensitive(path, ".milo_xbox") || EndsWithCaseInsensitive(path, ".mid"))
+      rb1::diag::Asset("scene_or_chart", path);
+    return;
+  }
+  rb1::diag::Asset("audio", path);
 
   auto* ks = REX_KERNEL_STATE();
   auto xfile = ks ? ks->object_table()->LookupObject<rex::system::XFile>(handle)

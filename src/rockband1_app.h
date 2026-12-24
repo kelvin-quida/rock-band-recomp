@@ -13,6 +13,12 @@
 
 #include <native_x_renderer/native_x_renderer.h>
 #include "native_x_renderer_rb1.h"
+#include "diagnostics.h"
+
+REXCVAR_DEFINE_BOOL(crash_diagnostics, true, "Diagnostics", "Record memory samples and crash stacks in logs/")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DECLARE(bool, native_x_renderer);
+REXCVAR_DECLARE(double, native_x_renderer_resolution_scale);
 
 REXCVAR_DEFINE_STRING(dump_image, "", "Diagnostics", "Dump decrypted guest PE image to path and exit")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
@@ -56,6 +62,8 @@ public:
   }
 
   void OnPostLoadXexImage() override {
+    if (REXCVAR_GET(crash_diagnostics))
+      rb1::diag::Start(REXCVAR_GET(native_x_renderer), REXCVAR_GET(native_x_renderer_resolution_scale));
     const std::string out_path = REXCVAR_GET(dump_image);
     if (!out_path.empty() && runtime() && runtime()->memory()) {
       const auto* img = runtime()->memory()->TranslateVirtual<const char*>(0x82000000u);
@@ -67,6 +75,7 @@ public:
   }
 
   void OnPostSetup() override {
+    rb1::diag::Mark("setup");
     if (window())
       window()->SetTitle("Rock Band");
     native_x_renderer::Initialize(
@@ -75,4 +84,7 @@ public:
         window(),
         runtime() ? runtime()->cache_root() : std::filesystem::path());
   }
+
+  void OnPreLaunchModule() override { rb1::diag::Mark("launch"); }
+  void OnShutdown() override { rb1::diag::Mark("shutdown"); }
 };

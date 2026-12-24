@@ -421,6 +421,12 @@ internal sealed class DarkComboBox : Control
 
 internal sealed class DarkListView : ListView
 {
+    private const int CellInset = 8;
+    private const int CheckboxSize = 15;
+    private const int CheckboxGap = 9;
+    private const TextFormatFlags CellTextFlags =
+        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+
     public DarkListView()
     {
         DoubleBuffered = true;
@@ -445,9 +451,10 @@ internal sealed class DarkListView : ListView
         if (e.ColumnIndex < Columns.Count - 1)
             e.Graphics.DrawLine(borderPen, e.Bounds.Right - 1, e.Bounds.Top + 5, e.Bounds.Right - 1, e.Bounds.Bottom - 6);
 
-        var textRect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 14), e.Bounds.Height);
+        int inset = CellInset + (e.ColumnIndex == 0 && CheckBoxes ? CheckboxSize + CheckboxGap : 0);
+        var textRect = new Rectangle(e.Bounds.X + inset, e.Bounds.Y, Math.Max(0, e.Bounds.Width - inset - 6), e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, e.Header?.Text ?? "", Theme.FontSmallBold, textRect, Theme.TextSecondary,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            CellTextFlags | TextFormatFlags.EndEllipsis);
     }
 
     protected override void OnDrawItem(DrawListViewItemEventArgs e)
@@ -470,15 +477,14 @@ internal sealed class DarkListView : ListView
         using var rowLine = new Pen(Theme.BorderSubtle, 1f);
         e.Graphics.DrawLine(rowLine, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
 
-        int textLeft = e.Bounds.X + 8;
+        int textLeft = e.Bounds.X + CellInset;
 
         if (e.ColumnIndex == 0 && CheckBoxes)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            int boxSize = 15;
-            int boxX = e.Bounds.X + 8;
-            int boxY = e.Bounds.Y + (e.Bounds.Height - boxSize) / 2;
-            var boxRect = new Rectangle(boxX, boxY, boxSize, boxSize);
+            int boxX = textLeft;
+            int boxY = e.Bounds.Y + (e.Bounds.Height - CheckboxSize) / 2;
+            var boxRect = new Rectangle(boxX, boxY, CheckboxSize, CheckboxSize);
             using var boxPath = Theme.CreateRoundedRect(boxRect, 4);
 
             if (e.Item.Checked)
@@ -508,7 +514,7 @@ internal sealed class DarkListView : ListView
                 e.Graphics.DrawPath(border, boxPath);
             }
 
-            textLeft = boxX + boxSize + 9;
+            textLeft = boxX + CheckboxSize + CheckboxGap;
         }
 
         Color fg = e.ColumnIndex == 0
@@ -516,8 +522,8 @@ internal sealed class DarkListView : ListView
             : (selected ? Theme.TextPrimary : Theme.TextSecondary);
 
         var textRect = new Rectangle(textLeft, e.Bounds.Y, Math.Max(0, e.Bounds.Right - textLeft - 6), e.Bounds.Height);
-        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, Font, textRect, fg,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        var ellipsis = e.ColumnIndex == Columns.Count - 1 ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis;
+        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, Font, textRect, fg, CellTextFlags | ellipsis);
     }
 }
 

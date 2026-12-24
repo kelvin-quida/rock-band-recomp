@@ -1,3 +1,14 @@
+# Rock Band Recomp v0.8.0
+
+- The launcher's **Trophies** tab shows unlocked achievements, completion percentage, and gamerscore. Select your game folder and choose **Load Trophies** to load the achievement list.
+- Audio workers now synchronize across batches with a per-round barrier to prevent a worker from missing the next round after a thread is preempted.
+- Windows crash diagnostics record memory and GPU usage, recent asset names, and frame events in local logs. Set `crash_diagnostics = false` in `rockband1.toml` to disable them. See [the diagnostics guide](docs/diagnostics.md) for help reading a report.
+- NativeXRenderer limits the size of queued register records when a frame generates a large number of register writes.
+
+Download **RockBandRecomp-0.8.0-Windows-x64.zip** and open `README.md` in the extracted folder.
+
+---
+
 # Rock Band Recomp v0.7.1
 
 - Added a guitar-pick icon to `RockBandLauncher.exe` and `rockband1.exe` in Windows File Explorer.

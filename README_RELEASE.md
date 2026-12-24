@@ -7,6 +7,8 @@ You need Windows 10 or 11 (64-bit), a Vulkan 1.3 or Direct3D 12 GPU, and your ow
 3. Open `RockBandLauncher.exe`. On the **Play** tab, choose **Game Folder…** and select the extracted folder containing `default.xex` and `gen`.
 4. Use the **Controls** tab to set up your instrument, controller, or keyboard. Return to **Play** and launch the game.
 
+To check achievements, open **Trophies** and choose **Load Trophies** after selecting your game folder.
+
 If Vulkan fails to start, open **Settings** and change **Graphics Renderer** to **Direct3D 12 - Xenos**.
 
 To launch directly from PowerShell, open it in the extracted release folder and run the command below with the path to your game folder.

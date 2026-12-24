@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-blue" alt="Platform: Windows x64" />
   <img src="https://img.shields.io/badge/Language-C%2B%2B23%20%7C%20.NET%2010-blue" alt="Language: C++23 | .NET 10" />
   <img src="https://img.shields.io/badge/SDK-ReXGlue%200.10.0-informational" alt="SDK: ReXGlue 0.10.0" />
-  <img src="https://img.shields.io/badge/Release-v0.7.1-red" alt="Release: v0.7.1" />
+  <img src="https://img.shields.io/badge/Release-v0.8.0-red" alt="Release: v0.8.0" />
   <img src="https://img.shields.io/badge/Status-Experimental-orange" alt="Status: Experimental" />
   <img src="https://img.shields.io/badge/License-BSD--3--Clause-green" alt="License: BSD-3-Clause" />
 </p>
@@ -44,9 +44,10 @@ Instead of dynamic emulation, the project uses the **ReXGlue SDK** to translate 
   - **Cheats** tab in `RockBandLauncher.exe` (saving remains enabled): **Unlock all songs (Quickplay)**, **Unlock all venues (Tour)**, **Unlock all outfits (Rock Shop)**, **No Fail mode**, **Autoplay (Bot)**, **Breakneck speed** (`1.0x`–`2.0x`), **Unlimited Overdrive**, and **Performance mode (Hide track & HUD)**.
   - Optional **Skip intro movie** (`skip_intro` for `rb_cinematic.bik`), optional achievement popups, and developer hotkeys toggle.
 - **Launcher & Recomp Launcher Support:**
-  - 5-tab dark-themed **.NET 10 WinForms** launcher (**Play**, **Controls**, **DLCs**, **Cheats**, **Settings**) plus a [`recomplauncher.json`](recomplauncher.json) manifest for [Recomp Launcher](https://recomplauncher.com/).
+  - Dark-themed **.NET 10 WinForms** launcher (**Play**, **Controls**, **DLCs**, **Cheats**, **Trophies**, **Settings**) plus a [`recomplauncher.json`](recomplauncher.json) manifest for [Recomp Launcher](https://recomplauncher.com/).
+  - The **Trophies** tab shows your unlocked achievements, completion percentage, and gamerscore. Select **Load Trophies** to read the list from your extracted game files before playing.
 
-See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full changelog from `v0.2.1` through `v0.7.0`.
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full changelog.
 
 ---
 
@@ -106,7 +107,7 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full changelog from `v0.2.1` th
    ```powershell
    .\Build-Launcher.ps1
    ```
-   This publishes `RockBandLauncher.exe` into `build-nxr/`, giving you access to the **Play**, **Controls**, **DLCs**, **Cheats**, and **Settings** tabs.
+   This publishes `RockBandLauncher.exe` into `build-nxr/`.
 
 5. **Run:**
    - Via **`build-nxr\RockBandLauncher.exe`** (recommended), or
@@ -121,7 +122,7 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full changelog from `v0.2.1` th
 
 6. **(Optional) Package a portable release:**
    ```powershell
-   .\Package-Release.ps1 -Version 0.7.1
+   .\Package-Release.ps1 -Version 0.8.0
    ```
    Outputs a portable archive in `dist/` without overwriting user `rockband1.toml` or save data.
 
