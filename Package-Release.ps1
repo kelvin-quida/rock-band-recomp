@@ -13,6 +13,11 @@ if (-not (Test-Path "$BuildDir\rockband1.exe")) {
 if (-not (Test-Path "recomplauncher.json")) {
     throw "recomplauncher.json not found in repository root."
 }
+foreach ($document in @("README_RELEASE.md", "RELEASE_NOTES.md")) {
+    if (-not (Test-Path -LiteralPath $document -PathType Leaf)) {
+        throw "Required release document not found at '$document'."
+    }
+}
 
 $staging = Join-Path $OutDir "RockBandRecomp-$Version-Windows-x64"
 $zipPath = Join-Path $OutDir "RockBandRecomp-$Version-Windows-x64.zip"
@@ -46,6 +51,8 @@ foreach ($file in $runtimeFiles) {
     }
 }
 
+Copy-Item -LiteralPath "README_RELEASE.md" -Destination (Join-Path $staging "README.md")
+Copy-Item -LiteralPath "RELEASE_NOTES.md" -Destination $staging
 Compress-Archive -Path "$staging\*" -DestinationPath $zipPath -Force
 Remove-Item $staging -Recurse -Force
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(rockband1 LANGUAGES CXX)
+project(rockband1 VERSION 0.7.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,16 @@ add_executable(rockband1 WIN32
     src/native_x_renderer_rb1.cpp
     src/cheats.cpp
 )
+if(WIN32)
+    enable_language(RC)
+    set_source_files_properties(src/app.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/launcher-src/Assets/rockband.ico"
+    )
+    target_sources(rockband1 PRIVATE src/app.rc)
+    target_include_directories(rockband1 PRIVATE
+        "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_CURRENT_SOURCE_DIR}/launcher-src/Assets>"
+    )
+endif()
 rexglue_setup_target(rockband1 GPU_PLUGINS xenos)
 
 add_subdirectory(native_x_renderer)

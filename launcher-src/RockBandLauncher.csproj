@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RockBandLauncher</AssemblyName>
     <RootNamespace>RockBandLauncher</RootNamespace>
+    <Version>0.7.1</Version>
+    <ApplicationIcon>Assets\rockband.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishSingleFile>true</PublishSingleFile>

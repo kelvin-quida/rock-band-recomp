@@ -1,3 +1,12 @@
+# Rock Band Recomp v0.7.1
+
+- Added a guitar-pick icon to `RockBandLauncher.exe` and `rockband1.exe` in Windows File Explorer.
+- Added a **How to run** guide as `README.md` in the portable Windows release ZIP.
+
+Download **RockBandRecomp-0.7.1-Windows-x64.zip** from the release assets.
+
+---
+
 # Rock Band Recomp v0.7.0
 
 ## High Frame Rate Support (60–240 FPS) & V-Sync Controls

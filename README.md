@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-blue" alt="Platform: Windows x64" />
   <img src="https://img.shields.io/badge/Language-C%2B%2B23%20%7C%20.NET%2010-blue" alt="Language: C++23 | .NET 10" />
   <img src="https://img.shields.io/badge/SDK-ReXGlue%200.10.0-informational" alt="SDK: ReXGlue 0.10.0" />
-  <img src="https://img.shields.io/badge/Release-v0.7.0-red" alt="Release: v0.7.0" />
+  <img src="https://img.shields.io/badge/Release-v0.7.1-red" alt="Release: v0.7.1" />
   <img src="https://img.shields.io/badge/Status-Experimental-orange" alt="Status: Experimental" />
   <img src="https://img.shields.io/badge/License-BSD--3--Clause-green" alt="License: BSD-3-Clause" />
 </p>
@@ -121,7 +121,7 @@ See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the full changelog from `v0.2.1` th
 
 6. **(Optional) Package a portable release:**
    ```powershell
-   .\Package-Release.ps1 -Version 0.7.0
+   .\Package-Release.ps1 -Version 0.7.1
    ```
    Outputs a portable archive in `dist/` without overwriting user `rockband1.toml` or save data.
 
